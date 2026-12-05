@@ -26,20 +26,32 @@ window.APP_CONFIG = {
 
   AUTO_REFRESH_MINUTES: 5,
   DATE_ORDER: 'DMY',          // how to read ambiguous text dates like 03/04/2026 (India = DMY)
-  // Values written to the sheet's Status column (sheet uses UPPER CASE, e.g. ARRIVED)
-  STATUSES: ['BOOKED', 'MANIFESTED', 'DEPARTED', 'ARRIVED', 'DELIVERED', 'OFFLOADED'],
+  // Values written to the sheet's Status column (sheet uses UPPER CASE, e.g. ARRIVED).
+  // Order = order shown in the status dropdown.
+  STATUSES: ['DEPARTED', 'ARRIVED', 'DELIVERED', 'PENDING', 'OFF LOAD', 'MANIFEST', 'TRANSIT'],
+  // Dropdown labels (same order as STATUSES) → bucket used for colour / counting
+  STATUS_OPTIONS: [
+    { value: 'DEPARTED', label: 'Departed', bucket: 'Departed' },
+    { value: 'ARRIVED',  label: 'Arrived',  bucket: 'Arrived' },
+    { value: 'DELIVERED', label: 'Delivered', bucket: 'Delivered' },
+    { value: 'PENDING',  label: 'Pending',  bucket: 'Pending' },
+    { value: 'OFF LOAD', label: 'Off Load', bucket: 'Off Load' },
+    { value: 'MANIFEST', label: 'Manifest', bucket: 'Manifest' },
+    { value: 'TRANSIT',  label: 'Transit',  bucket: 'Transit' }
+  ],
   STATUS_COLORS: {
     Booked: '#64748b',
-    Manifested: '#3b82f6',
-    Departed: '#f59e0b',
-    Arrived: '#a855f7',
-    Delivered: '#22c55e',
-    Exception: '#ef4444',
-    Pending: '#eab308',
+    Manifest: '#0891b2',
+    Departed: '#f97316',
+    Transit: '#4f46e5',
+    Arrived: '#9333ea',
+    Delivered: '#16a34a',
+    'Off Load': '#dc2626',
+    Pending: '#ca8a04',
     Blank: '#475569'
   },
   // Status buckets (free-text status in the sheet is kept as-is; buckets are for counting)
-  STATUS_BUCKETS: ['Booked', 'Manifested', 'Departed', 'Arrived', 'Delivered', 'Exception', 'Pending', 'Blank'],
+  STATUS_BUCKETS: ['Booked', 'Manifest', 'Departed', 'Transit', 'Arrived', 'Delivered', 'Off Load', 'Pending', 'Blank'],
   ORIGIN_AIRPORT: 'DEL',      // used to draw the route on the 3D globe when Sector has only the destination
   // Remarks containing any of these words mark a delay as "Confirmed" (operational)
   CONFIRMED_DELAY_KEYWORDS: ['delay', 'delayed', 'offload', 'offloaded', 'cancel', 'missed', 'held', 'hold', 'short shipped', 'reschedul'],

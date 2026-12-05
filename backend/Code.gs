@@ -25,7 +25,7 @@ var CONFIG = {
   AUDIT_SHEET: 'Status_Audit_Log',  // created by setup()
   PUBLIC_READ: false,               // true = anyone with the dashboard URL can VIEW without login
   SESSION_HOURS: 6,
-  ALLOWED_STATUSES: ['BOOKED', 'MANIFESTED', 'DEPARTED', 'ARRIVED', 'DELIVERED', 'OFFLOADED'],
+  ALLOWED_STATUSES: ['DEPARTED', 'ARRIVED', 'DELIVERED', 'PENDING', 'OFF LOAD', 'MANIFEST', 'TRANSIT'],
   MAX_LOGIN_FAILS: 5
 };
 

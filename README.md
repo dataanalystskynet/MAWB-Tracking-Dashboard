@@ -86,10 +86,10 @@ An internet connection is needed for the CDN libraries and Google.
 | No fake data | Nothing is invented. If the sheet can't be reached and there's no cache, a "connect" panel with these steps is shown. |
 | Columns | Detected from the header row by name, so column order can change. Settings → Column Mapping shows the result. |
 | Dates | The sheet has `03-08-2026`, `05/08/2026`, `04-08-2026 \| 23:23` and real date cells; all of these are read as **day-month-year**. They are displayed as **DD-MMM-YY** (e.g. `04-Aug-26`). Dates are built from their parts, so there is no timezone shift. |
-| Status text | The Status column is free text (e.g. "ARRIVED", "Delivered on 12 Nov", "OFFLOADED", "Booked - 1 dec 2026"). The **original text is never changed**. For counting, each text is put in a bucket: Booked · Accepted · Departed · Arrived · Delivered · Exception · Pending · Blank. Blank or unclear text is **never counted as Delivered**. Status Analysis → "How status text is bucketed" lists every text and its bucket. |
+| Status text | The Status column is free text (e.g. "ARRIVED", "Delivered on 12 Nov", "OFFLOADED", "Booked - 1 dec 2026"). The **original text is never changed**. For counting, each text is put in a bucket: Booked · Manifest · Departed · Transit · Arrived · Delivered · Off Load · Pending · Blank. Blank or unclear text is **never counted as Delivered**. Status Analysis → "How status text is bucketed" lists every text and its bucket. |
 | Duplicates | Fully identical rows are counted once. A MAWB that appears on several different rows is flagged in Alerts and in Tracking. |
 | Change detection | Each refresh compares with the previous data and reports **new / updated / removed** rows (toast + Alerts → Sync Change Log). |
-| Data quality | Alerts → Data Quality lists blank MAWBs ("—"), invalid numbers, unreadable dates, broken flight numbers like `6.00E+03`, and Exception/Pending statuses. |
+| Data quality | Alerts → Data Quality lists blank MAWBs ("—"), invalid numbers, unreadable dates, broken flight numbers like `6.00E+03`, and Off Load/Pending statuses. |
 
 ### Status update (dropdown in tables and on the Tracking page)
 - Only shown to **Admin/Manager** users when connected through Apps Script.
@@ -135,7 +135,7 @@ Clicking a KPI, chart bar, sector or flight drills down to its shipments. `Ctrl+
 - If **Status is blank**, the status is read from **Remarks** (BOOKED / Manifested / Offloaded …). Stage "Accepted" is renamed **Manifested**.
 - Sector typos auto-fixed (DBX→DXB, CBM→CMB); "SAVER / NOON / TOLL" kept as service.
 - New data check: **Arrival before Departure**.
-- Status dropdown writes: BOOKED, MANIFESTED, DEPARTED, ARRIVED, DELIVERED, OFFLOADED.
+- Status dropdown (coloured dots) writes: DEPARTED, ARRIVED, DELIVERED, PENDING, OFF LOAD, MANIFEST, TRANSIT.
 - **Themes** (palette button in top bar): Baby Pink, Peacock Blue, Black & Orange, SKYNET Red (default), Purple Aurora, Classic Navy — `themes.css` + `themes.js`.
 - Old files backed up in `_backup_before_v2/`.
 - **Apps Script users:** paste the new `backend/Code.gs` into the script editor and Deploy → Manage deployments → Edit → New version.
