@@ -427,10 +427,13 @@
   async function history(mawb) { return call('history', { mawb }); }
   async function audit(limit) { return call('audit', { limit }); }
   async function ping() { return call('ping', {}, 20000); }
+  /** Tiny change stamp. Returns null when the deployed backend is older and has no 'version' action. */
+  async function version() { const d = await call('version', {}, 15000); return d && d.ok && d.v != null ? String(d.v) : null; }
 
   window.SheetsAPI = {
     fetchLive, buildDataset, diff, saveCache, loadCache, clearCache, readFile,
     login, logout, currentUser, updateStatus, history, audit, ping,
+    version,
     apiUrl, setApiUrl, call
   };
   window.DateUtil = { parseDate, parseTime, fmtTime, fmtDate, fmtDateTime, dayKey, startOfDay, MON, normStatus, statusEventDate, normSector };

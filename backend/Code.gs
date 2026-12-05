@@ -15,6 +15,7 @@
  *    {action:"history",token, mawb}                 -> audit log for one MAWB
  *    {action:"updateStatus", token, row, mawb, oldStatus, newStatus}
  *    {action:"audit",  token, limit}                -> latest audit entries (Admin)
+ *    {action:"version"}                             -> tiny change stamp (live updates)
  * ==========================================================================
  */
 
@@ -55,6 +56,7 @@ function doPost(e) {
       case 'history':      return json_(getHistory_(req));
       case 'updateStatus': return json_(updateStatus_(req));
       case 'audit':        return json_(getAudit_(req));
+      case 'version':      return json_(getVersion_());
       default:             return json_({ ok: false, error: 'Unknown action: ' + req.action });
     }
   } catch (err) {
@@ -218,6 +220,45 @@ function getData_(req) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Live updates                                                       */
+/*  Every edit / row change in the spreadsheet bumps LIVE_STAMP.       */
+/*  The dashboard polls {action:"version"} every few seconds (tiny     */
+/*  response) and re-loads the data only when the stamp changes.       */
+/* ------------------------------------------------------------------ */
+function getVersion_() {
+  var stamp = PropertiesService.getScriptProperties().getProperty('LIVE_STAMP') || '0';
+  var shape = '';
+  try { var sh = dataSheet_(); shape = sh.getLastRow() + 'x' + sh.getLastColumn(); } catch (e) {}
+  // shape also catches rows added by forms / other scripts that do not fire edit triggers
+  return { ok: true, v: stamp + ':' + shape, serverTime: new Date().toISOString() };
+}
+function bumpLive_() {
+  PropertiesService.getScriptProperties().setProperty('LIVE_STAMP', String(Date.now()));
+}
+/** Installable trigger handlers (created by installLiveTriggers). */
+function liveOnEdit(e) { bumpLive_(); }
+function liveOnChange(e) { bumpLive_(); }
+/** Simple trigger as a backup (works without installing anything). */
+function onEdit(e) { bumpLive_(); }
+
+/**
+ * Run ONCE (also run by setup()). Creates the edit + change triggers that
+ * power live updates. Safe to run again — old copies are removed first.
+ */
+function installLiveTriggers() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    var f = t.getHandlerFunction();
+    if (f === 'liveOnEdit' || f === 'liveOnChange') ScriptApp.deleteTrigger(t);
+  });
+  var ss = ss_();
+  ScriptApp.newTrigger('liveOnEdit').forSpreadsheet(ss).onEdit().create();
+  ScriptApp.newTrigger('liveOnChange').forSpreadsheet(ss).onChange().create();
+  bumpLive_();
+  Logger.log('Live update triggers installed.');
+  try { SpreadsheetApp.getActive().toast('Live updates enabled — dashboard will refresh within seconds of any change.', 'SKYNET Dashboard'); } catch (e) {}
+}
+
+/* ------------------------------------------------------------------ */
 /*  Status update (only the Status cell is written)                   */
 /* ------------------------------------------------------------------ */
 function updateStatus_(req) {
@@ -264,6 +305,7 @@ function updateStatus_(req) {
     // 3) Write ONLY the status cell.
     sh.getRange(rowNum, info.statusCol + 1).setValue(newStatus);
     SpreadsheetApp.flush();
+    bumpLive_();   // script edits do not fire triggers — tell other open dashboards
 
     var now = new Date();
     audit_([now, user.username, user.name, user.role, rowNum, mawb, current, newStatus, 'OK']);
@@ -342,6 +384,7 @@ function setup() {
   }
   auditSheet_();
   headerInfo_(dataSheet_().getDataRange().getValues()); // validates the shipment sheet
+  installLiveTriggers();
   Logger.log('Setup done. Now type a password in "' + CONFIG.USERS_SHEET + '"!F2 and run hashPasswords().');
 }
 
@@ -370,6 +413,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('SKYNET Dashboard')
       .addItem('1. Setup (first time)', 'setup')
       .addItem('2. Hash typed passwords', 'hashPasswords')
+      .addItem('3. Enable live updates', 'installLiveTriggers')
       .addToUi();
   } catch (e) {}
 }

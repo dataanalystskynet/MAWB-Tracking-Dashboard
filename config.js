@@ -24,7 +24,15 @@ window.APP_CONFIG = {
   // the range keeps the download small. Widen it if you add columns beyond Z.
   PUBLIC_READ_RANGE: 'A:L',   // new format: Full Date … Remarks (12 columns)
 
-  AUTO_REFRESH_MINUTES: 5,
+  AUTO_REFRESH_MINUTES: 5,     // (legacy) not used when LIVE_UPDATES is on
+  /* LIVE UPDATES — any change in the Google Sheet shows on the dashboard within seconds.
+     Apps Script mode: a tiny "version" check every LIVE_POLL_SECONDS; full data is
+     re-loaded only when something changed (+ a safety re-load every FULL_RESYNC_SECONDS).
+     Public read-only mode: the sheet is re-read every PUBLIC_POLL_SECONDS. */
+  LIVE_UPDATES: true,
+  LIVE_POLL_SECONDS: 5,
+  PUBLIC_POLL_SECONDS: 15,
+  FULL_RESYNC_SECONDS: 60,
   DATE_ORDER: 'DMY',          // how to read ambiguous text dates like 03/04/2026 (India = DMY)
   // Values written to the sheet's Status column (sheet uses UPPER CASE, e.g. ARRIVED).
   // Order = order shown in the status dropdown.

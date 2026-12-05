@@ -9,6 +9,7 @@
   const CK = window.ChartKit;
   const SC = CFG.STATUS_COLORS;
   const BUCKETS = CFG.STATUS_BUCKETS;
+  const LIVE = { timer: null, lastV: null, lastFull: 0, busy: false, noVersion: false };
   const FLOW = ['Booked', 'Manifest', 'Departed', 'Transit', 'Arrived', 'Delivered'];
 
   /* ------------------------------------------------------------------ */
@@ -171,7 +172,9 @@
   function setConn(state, text) {
     const dot = $('#connDot');
     dot.className = 'dot ' + ({ ok: 'ok', sync: 'sync', off: 'off', fail: 'fail' }[state] || '');
-    $('#connText').textContent = text || ({ ok: 'Connected', sync: 'Syncing…', off: 'Offline', fail: 'Sync Failed' }[state]);
+    const okText = S.autoOn && CFG.LIVE_UPDATES && S.source !== 'file' ? 'Live · Auto-update' : 'Connected';
+    $('#connText').textContent = text || ({ ok: okText, sync: 'Syncing…', off: 'Offline', fail: 'Sync Failed' }[state]);
+    $('#connBox').classList.toggle('live', state === 'ok' && okText !== 'Connected');
     const src = { 'apps-script': 'Google Sheets · Apps Script', public: 'Google Sheets · public read-only', file: 'Local file (not live)', cache: 'Cached data' }[S.source] || 'Google Sheets';
     $('#connSource').textContent = src;
     $('#refreshBtn').classList.toggle('spinning', state === 'sync');
@@ -213,6 +216,7 @@
       const raw = await API.fetchLive();
       if (raw.user) { S.user = API.currentUser() || raw.user; renderUser(); }
       API.saveCache(raw);
+      LIVE.lastFull = Date.now();
       applyRaw(raw, raw.source);
       setConn('ok');
       if (raw.source === 'public') banner('<i data-lucide="info"></i> Reading the sheet in <b>public read-only</b> mode. Status updates need the Apps Script backend (Settings).', 'info');
@@ -1142,7 +1146,8 @@
   /* ------------------------------------------------------------------ */
   function renderSettings() {
     $('#apiUrlInput').value = API.apiUrl();
-    $('#autoRefreshMin').textContent = CFG.AUTO_REFRESH_MINUTES;
+    $('#autoRefreshMin').textContent = CFG.LIVE_UPDATES === false ? 'every ' + CFG.AUTO_REFRESH_MINUTES + ' minutes'
+      : (API.apiUrl() && !LIVE.noVersion ? 'live — sheet changes appear within ~' + (CFG.LIVE_POLL_SECONDS || 5) + ' sec' : 'live — sheet is re-read every ' + (CFG.PUBLIC_POLL_SECONDS || 15) + ' sec');
     $('#autoRefreshOn').checked = S.autoOn;
     $('#sourceInfo').innerHTML = S.source ? ({ 'apps-script': 'Live — Google Apps Script backend', public: 'Live — public read-only (gviz)', file: 'Local file (not live)', cache: 'Cached copy (offline)' }[S.source] + (S.ds && S.ds.meta.sheetName ? ' · sheet "' + esc(S.ds.meta.sheetName) + '"' : '') + ' · ' + nf(S.records.length) + ' records') : 'Not connected';
     const labels = { date: 'Full Date', sector: 'Sector', flight: 'Flight', mawb: 'MAWB No.', bags: 'Final Bags', weight: 'Final Weight', departure: 'Departure Date', depTime: 'Departure Time', arrival: 'Arrival Date', arrTime: 'Arrival Time', status: 'Status', remarks: 'Remarks' };
@@ -1155,8 +1160,33 @@
   function colLetter(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
 
   function setAuto() {
-    clearInterval(S.autoTimer);
-    if (S.autoOn) S.autoTimer = setInterval(() => { if (!document.hidden && S.source !== 'file') sync(false); }, CFG.AUTO_REFRESH_MINUTES * 60000);
+    clearInterval(S.autoTimer); clearInterval(LIVE.timer);
+    if (!S.autoOn) { if (S.source && S.source !== 'file') setConn('ok'); return; }
+    if (CFG.LIVE_UPDATES === false) {
+      S.autoTimer = setInterval(() => { if (!document.hidden && S.source !== 'file') sync(false); }, CFG.AUTO_REFRESH_MINUTES * 60000);
+      return;
+    }
+    LIVE.timer = setInterval(liveCheck, (CFG.LIVE_POLL_SECONDS || 5) * 1000);
+  }
+
+  /* Live updates: detect a sheet change within seconds and re-load only then. */
+  async function liveCheck(force) {
+    if (!S.autoOn || S.source === 'file' || S.syncing || LIVE.busy) return;
+    if (document.hidden && !force) return;
+    LIVE.busy = true;
+    try {
+      const since = Date.now() - LIVE.lastFull;
+      if (API.apiUrl() && !LIVE.noVersion) {
+        let v = null;
+        try { v = await API.version(); } catch (e) { if (e.code === 'NETWORK') return; }
+        if (v == null) { LIVE.noVersion = true; return; }          // old backend → poll full data instead
+        const changed = LIVE.lastV !== null && v !== LIVE.lastV;
+        LIVE.lastV = v;
+        if (changed || force || since > (CFG.FULL_RESYNC_SECONDS || 60) * 1000) { LIVE.busy = false; await sync(false); }
+      } else if (force || since >= (CFG.PUBLIC_POLL_SECONDS || 15) * 1000) {
+        LIVE.busy = false; await sync(false);
+      }
+    } finally { LIVE.busy = false; }
   }
 
   /* ------------------------------------------------------------------ */
@@ -1209,6 +1239,9 @@
     // filters
     ['#fFrom', '#fTo', '#fSector', '#fFlight', '#fStatus'].forEach((s) => $(s).addEventListener('change', () => { readFilterInputs(); applyFilters(); }));
     $('#fStatus').addEventListener('change', syncStatusFilterBtn);
+    // coming back to the tab / internet → check the sheet immediately
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) liveCheck(Date.now() - LIVE.lastFull > 20000); });
+    window.addEventListener('online', () => liveCheck(true));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStatusMenu(); });
     window.addEventListener('resize', closeStatusMenu);
     document.addEventListener('scroll', (e) => { if (stMenu && !stMenu.contains(e.target)) closeStatusMenu(); }, true);
