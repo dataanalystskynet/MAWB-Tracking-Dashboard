@@ -70,7 +70,7 @@
 
         <div class="top-actions">
           <div class="sync-info">
-            <small>Last synced</small>
+            <small class="live-badge" id="liveBadge"><i class="live-dot"></i><span id="liveAgo">connecting…</span></small>
             <b id="lastSynced">—</b>
           </div>
           <a class="btn btn-entry" id="entryFormBtn" href="https://dataanalystskynet.github.io/MAWB-Tracking/" target="_blank" rel="noopener" title="Open MAWB Entry Form (new tab)"><i data-lucide="file-plus-2"></i><span>Entry Form</span></a>
@@ -401,7 +401,7 @@
               <label>Auto refresh</label>
               <div class="row">
                 <label class="switch"><input type="checkbox" id="autoRefreshOn" checked /><span></span></label>
-                <span>every <b id="autoRefreshMin">5</b> minutes</span>
+                <span>Real-time: every <b id="autoRefreshMin">30</b> seconds (and instantly when you return to this tab)</span>
               </div>
               <label>Data source in use</label>
               <p id="sourceInfo" class="muted">—</p>

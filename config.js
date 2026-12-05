@@ -24,7 +24,10 @@ window.APP_CONFIG = {
   // the range keeps the download small. Widen it if you add columns beyond Z.
   PUBLIC_READ_RANGE: 'A:L',   // new format: Full Date … Remarks (12 columns)
 
-  AUTO_REFRESH_MINUTES: 5,
+  /* Real-time sync: the dashboard re-reads the Google Sheet every N seconds
+     (only while the tab is visible) and also immediately when you come back
+     to the tab or the internet reconnects. 30 s is a good balance; 15 s minimum. */
+  AUTO_REFRESH_SECONDS: 30,
   DATE_ORDER: 'DMY',          // how to read ambiguous text dates like 03/04/2026 (India = DMY)
   // Values written to the sheet's Status column (sheet uses UPPER CASE, e.g. ARRIVED).
   // Order = order shown in the status dropdown.

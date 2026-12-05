@@ -215,8 +215,10 @@
       API.saveCache(raw);
       applyRaw(raw, raw.source);
       setConn('ok');
-      if (raw.source === 'public') banner('<i data-lucide="info"></i> Reading the sheet in <b>public read-only</b> mode. Status updates need the Apps Script backend (Settings).', 'info');
-      else if (!(S.ds && S.ds.missing.length)) banner(null);
+      if (raw.source === 'public' && S.publicNoted && $('#banner').innerHTML.indexOf('cached') >= 0) banner(null);
+      liveTick();
+      if (raw.source === 'public' && !S.publicNoted && (S.publicNoted = true)) banner('<i data-lucide="info"></i> Reading the sheet in <b>public read-only</b> mode. Status updates need the Apps Script backend (Settings).', 'info');
+      else if (raw.source !== 'public' && !(S.ds && S.ds.missing.length)) banner(null);
       if (manual) toast('Data refreshed from Google Sheets (' + S.records.length + ' records).', 'ok');
     } catch (e) {
       handleSyncError(e);
@@ -1142,7 +1144,7 @@
   /* ------------------------------------------------------------------ */
   function renderSettings() {
     $('#apiUrlInput').value = API.apiUrl();
-    $('#autoRefreshMin').textContent = CFG.AUTO_REFRESH_MINUTES;
+    $('#autoRefreshMin').textContent = refreshSec();
     $('#autoRefreshOn').checked = S.autoOn;
     $('#sourceInfo').innerHTML = S.source ? ({ 'apps-script': 'Live — Google Apps Script backend', public: 'Live — public read-only (gviz)', file: 'Local file (not live)', cache: 'Cached copy (offline)' }[S.source] + (S.ds && S.ds.meta.sheetName ? ' · sheet "' + esc(S.ds.meta.sheetName) + '"' : '') + ' · ' + nf(S.records.length) + ' records') : 'Not connected';
     const labels = { date: 'Full Date', sector: 'Sector', flight: 'Flight', mawb: 'MAWB No.', bags: 'Final Bags', weight: 'Final Weight', departure: 'Departure Date', depTime: 'Departure Time', arrival: 'Arrival Date', arrTime: 'Arrival Time', status: 'Status', remarks: 'Remarks' };
@@ -1154,9 +1156,26 @@
   }
   function colLetter(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
 
+  /* ---------- Real-time sync ---------- */
+  function refreshSec() {
+    const s = Number(CFG.AUTO_REFRESH_SECONDS) || (Number(CFG.AUTO_REFRESH_MINUTES) || 0.5) * 60;
+    return Math.max(15, Math.round(s));
+  }
+  function liveTick() {
+    const el = $('#liveAgo'); if (!el) return;
+    const wrap = $('#liveBadge');
+    const live = S.autoOn && S.source !== 'file' && S.source !== 'cache' && S.lastSynced;
+    if (wrap) wrap.classList.toggle('paused', !live);
+    if (!S.lastSynced) { el.textContent = 'connecting…'; return; }
+    const sec = Math.max(0, Math.round((Date.now() - S.lastSynced.getTime()) / 1000));
+    const ago = sec < 5 ? 'just now' : sec < 60 ? sec + 's ago' : sec < 3600 ? Math.floor(sec / 60) + 'm ago' : D.fmtDateTime(S.lastSynced);
+    el.textContent = (live ? 'LIVE · ' : (S.autoOn ? '' : 'PAUSED · ')) + 'updated ' + ago;
+  }
+  function liveSync() { if (S.autoOn && !document.hidden && S.source !== 'file') sync(false); }
   function setAuto() {
     clearInterval(S.autoTimer);
-    if (S.autoOn) S.autoTimer = setInterval(() => { if (!document.hidden && S.source !== 'file') sync(false); }, CFG.AUTO_REFRESH_MINUTES * 60000);
+    if (S.autoOn) S.autoTimer = setInterval(liveSync, refreshSec() * 1000);
+    liveTick();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1323,6 +1342,13 @@
     showPage(PAGES.includes(start) ? start : 'overview');
     sync(false);
     setAuto();
+    setInterval(liveTick, 1000);
+    // real-time: refresh as soon as the user returns to the tab or the network comes back
+    let lastWake = 0;
+    const wake = () => { if (document.hidden) return; const now = Date.now(); if (now - lastWake < 5000) return; lastWake = now; if (!S.lastSynced || now - S.lastSynced.getTime() > 5000) liveSync(); };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('online', () => { liveSync(); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

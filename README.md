@@ -1,6 +1,7 @@
 # SKYNET EXPRESS INDIA PVT. LTD. — 3D Flight & MAWB Tracking Analytics Dashboard
 
-A live dashboard for the **Daily Flight Update** Google Sheet (`FLIGHT REPORT` tab, gid 0).
+A live dashboard for the **MAWB Tracking** Google Sheet (`Flight Data` tab, gid 1591422968).
+Data refreshes in near real-time: every 30 seconds while the dashboard is open, and immediately when you switch back to its tab.
 Frontend: HTML/CSS/Vanilla JS + Chart.js, Three.js, SheetJS, jsPDF, Lucide.
 Backend: Google Apps Script (reads the sheet, handles login and status updates). The browser never holds Google keys.
 
@@ -125,7 +126,7 @@ Clicking a KPI, chart bar, sector or flight drills down to its shipments. `Ctrl+
 9. Reports → export each format with a filter applied → the file contents should follow the filter.
 
 ## 6. Configuration (`config.js`)
-`APPS_SCRIPT_URL`, `AUTO_REFRESH_MINUTES`, `DATE_ORDER` (`DMY`), `STATUS_COLORS`, `ORIGIN_AIRPORT` (`DEL`, used to draw globe routes for sectors like "MEL SAVER"), `CONFIRMED_DELAY_KEYWORDS`, `COLUMN_ALIASES`.
+`APPS_SCRIPT_URL`, `AUTO_REFRESH_SECONDS` (real-time polling, default 30 s), `DATE_ORDER` (`DMY`), `STATUS_COLORS`, `ORIGIN_AIRPORT` (`DEL`, used to draw globe routes for sectors like "MEL SAVER"), `CONFIRMED_DELAY_KEYWORDS`, `COLUMN_ALIASES`.
 
 ---
 ## v2 — New sheet format + Themes (02-Dec-2026)

@@ -430,3 +430,10 @@ html[data-theme] .st-filter { background: var(--input-bg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Real-time LIVE badge ---------- */
+.live-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.live-badge .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 0 rgba(22,163,74,.7); animation: livePulse 1.6s infinite; flex: none; }
+.live-badge.paused .live-dot { background: #94a3b8; animation: none; box-shadow: none; }
+@keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.7); } 70% { box-shadow: 0 0 0 7px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
+@media (prefers-reduced-motion: reduce) { .live-badge .live-dot { animation: none; } }
