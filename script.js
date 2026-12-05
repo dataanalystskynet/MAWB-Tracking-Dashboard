@@ -217,7 +217,8 @@
       setConn('ok');
       if (raw.source === 'public' && S.publicNoted && $('#banner').innerHTML.indexOf('cached') >= 0) banner(null);
       liveTick();
-      if (raw.source === 'public' && !S.publicNoted && (S.publicNoted = true)) banner('<i data-lucide="info"></i> Reading the sheet in <b>public read-only</b> mode. Status updates need the Apps Script backend (Settings).', 'info');
+      if (raw.needLogin && !S.loginNoted && (S.loginNoted = true)) banner('<i data-lucide="radio"></i> <b>Live data</b> is updating every ' + refreshSec() + ' s. <b>Sign in</b> (top-right) to change MAWB status from the dashboard.', 'info');
+      else if (raw.source === 'public' && !raw.needLogin && !S.publicNoted && (S.publicNoted = true)) banner('<i data-lucide="info"></i> Reading the sheet in <b>public read-only</b> mode. Status updates need the Apps Script backend (Settings).', 'info');
       else if (raw.source !== 'public' && !(S.ds && S.ds.missing.length)) banner(null);
       if (manual) toast('Data refreshed from Google Sheets (' + S.records.length + ' records).', 'ok');
     } catch (e) {

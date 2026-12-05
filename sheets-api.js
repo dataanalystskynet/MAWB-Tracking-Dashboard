@@ -378,7 +378,18 @@
   /* ------------------------------------------------------------------ */
   async function fetchLive() {
     if (apiUrl()) {
-      const d = await call('data');
+      let d;
+      try { d = await call('data'); }
+      catch (e) {
+        // Not signed in yet: keep the dashboard LIVE by reading the sheet directly
+        // (read-only). Signing in switches to the Apps Script backend (status updates).
+        if (e.code === 'AUTH_REQUIRED' && CFG.ALLOW_PUBLIC_CSV_FALLBACK) {
+          const g = await gviz();
+          g.needLogin = true;
+          return g;
+        }
+        throw e;
+      }
       if (!d.ok) throw Object.assign(new Error(d.error || 'Backend error'), { code: 'BACKEND' });
       if (d.user) LS.set(USER_KEY, d.user);
       return { headers: d.headers, rows: d.rows, source: 'apps-script', sheetName: d.sheetName, timezone: d.timezone, user: d.user };

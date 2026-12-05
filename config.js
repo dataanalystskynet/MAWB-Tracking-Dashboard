@@ -14,7 +14,7 @@ window.APP_CONFIG = {
   /* Paste your Apps Script Web App URL here after deployment
      (Deploy → New deployment → Web app → copy URL ending in /exec).
      It can also be set at runtime from Settings (saved in this browser). */
-  APPS_SCRIPT_URL: '',
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyedJ8DzCw-vlcDr5kHBzwtpJi-IW0SbLFCJu-qSKPtOURseKo-WFxigBlcmH0JZ4ut8w/exec',
 
   /* Read-only mode WITHOUT Apps Script: works because the sheet is shared
      "Anyone with the link – Viewer". Used automatically when APPS_SCRIPT_URL
