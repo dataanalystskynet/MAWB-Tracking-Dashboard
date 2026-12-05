@@ -166,17 +166,18 @@
   /**
    * Free-text status → canonical bucket. The original text is ALWAYS kept
    * (statusRaw) and shown in tables; the bucket is only used for counting.
-   *   Booked → Manifested → Departed → Arrived → Delivered  (+ Exception, Pending, Blank)
+   *   Booked → Manifest → Departed → Transit → Arrived → Delivered  (+ Off Load, Pending, Blank)
    */
   function normStatus(raw) {
     const s = String(raw || '').trim().toLowerCase();
     if (!s || /^[-—–]+$/.test(s)) return 'Blank';
-    if (/offload|cancel|wrong|worng|changed|short ?ship|return/.test(s)) return 'Exception';
+    if (/off ?-?load|cancel|wrong|worng|changed|short ?ship|return/.test(s)) return 'Off Load';
     if (/deliver|dlvd|\bpod\b/.test(s)) return 'Delivered';
     if (/expected|\beta\b/.test(s)) return 'Pending';
     if (/a+rr?i+v|landed|all bags/.test(s)) return 'Arrived';
-    if (/depart|airborne|\bdep\b|in ?transit/.test(s)) return 'Departed';
-    if (/accept|received|rcvd|manifest/.test(s)) return 'Manifested';
+    if (/transit|transhipment|tranship/.test(s)) return 'Transit';
+    if (/depart|airborne|\bdep\b/.test(s)) return 'Departed';
+    if (/accept|received|rcvd|manifest/.test(s)) return 'Manifest';
     if (/book/.test(s)) return 'Booked';
     if (/pending|track|confirm|awaited|hold/.test(s)) return 'Pending';
     return 'Pending';
@@ -273,7 +274,7 @@
       if (!isBlankCell(get('arrival')) && !arr) issues.push({ type: 'Invalid Arrival Date', row: r.row, mawb, detail: 'Arrival = "' + get('arrival') + '"' });
       if (/^\d(\.\d+)?E\+\d+$/i.test(rec.flight)) issues.push({ type: 'Invalid Flight', row: r.row, mawb, detail: 'Flight = "' + rec.flight + '" (number formatting error)' });
       if (rec.status === 'Blank') issues.push({ type: 'Blank Status', row: r.row, mawb, detail: 'Status and Remarks are empty' });
-      if (rec.status === 'Exception') issues.push({ type: 'Exception Status', row: r.row, mawb, detail: (statusRaw ? 'Status' : 'Remarks') + ' = "' + statusText + '"' });
+      if (rec.status === 'Off Load') issues.push({ type: 'Off Load Status', row: r.row, mawb, detail: (statusRaw ? 'Status' : 'Remarks') + ' = "' + statusText + '"' });
       if (rec.status === 'Pending') issues.push({ type: 'Pending / Untracked', row: r.row, mawb, detail: (statusRaw ? 'Status' : 'Remarks') + ' = "' + statusText + '"' });
       if (dep && arr && arr < dep) issues.push({ type: 'Arrival before Departure', row: r.row, mawb, detail: 'Departure ' + fmtDateTime(dep) + ' → Arrival ' + fmtDateTime(arr) + ' (check Arrival Date)' });
       if (mawb) mawbCount.set(rec.mawbKey, (mawbCount.get(rec.mawbKey) || 0) + 1);

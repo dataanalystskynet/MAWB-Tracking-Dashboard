@@ -97,7 +97,8 @@
         <div class="f"><label>To Date</label><input type="date" id="fTo" /></div>
         <div class="f"><label>Sector</label><select id="fSector"><option value="">All Sectors</option></select></div>
         <div class="f"><label>Flight</label><select id="fFlight"><option value="">All Flights</option></select></div>
-        <div class="f"><label>Status</label><select id="fStatus"><option value="">All Status</option></select></div>
+        <div class="f"><label>Status</label><select id="fStatus" class="sr-only" tabindex="-1" aria-hidden="true"><option value="">All Status</option></select>
+          <button type="button" class="st-sel st-filter all" id="fStatusBtn" aria-haspopup="listbox"><span class="st-dot"></span><span class="st-lbl">All Status</span><span class="st-car"></span></button></div>
         <div class="f"><label>MAWB No.</label><input type="text" id="fMawb" placeholder="Contains…" /></div>
         <div class="f f-btn">
           <button class="btn btn-ghost" id="resetFilters"><i data-lucide="rotate-ccw"></i> Reset Filters</button>

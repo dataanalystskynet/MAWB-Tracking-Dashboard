@@ -9,7 +9,7 @@
   const CK = window.ChartKit;
   const SC = CFG.STATUS_COLORS;
   const BUCKETS = CFG.STATUS_BUCKETS;
-  const FLOW = ['Booked', 'Manifested', 'Departed', 'Arrived', 'Delivered'];
+  const FLOW = ['Booked', 'Manifest', 'Departed', 'Transit', 'Arrived', 'Delivered'];
 
   /* ------------------------------------------------------------------ */
   /*  State                                                              */
@@ -78,11 +78,59 @@
     const fromRem = r.statusFromRemarks ? '<span class="raw-status" title="Status blank — taken from Remarks: ' + esc(r.remarks) + '">✎ ' + esc(r.remarks) + '</span>' : '';
     if (!canEdit()) return statusPill(r) + (showRaw ? '<span class="raw-status" title="' + esc(raw) + '">' + esc(raw) + '</span>' : '') + fromRem;
     const c = SC[r.status] || '#94a3b8';
-    let opts = '';
-    const exact = CFG.STATUSES.find((s) => s.toLowerCase() === raw.toLowerCase());
-    if (!exact) opts += '<option value="" selected disabled>' + esc(raw ? (raw.length > 26 ? raw.slice(0, 26) + '…' : raw) : '— blank —') + '</option>';
-    CFG.STATUSES.forEach((s) => { opts += '<option value="' + s + '"' + (exact === s ? ' selected' : '') + '>' + s + '</option>'; });
-    return '<select class="st-sel" data-id="' + esc(r._id) + '" title="' + esc(raw) + '" style="color:' + c + ';border-color:' + CK.hexA(c, .5) + ';background-color:' + CK.hexA(c, .12) + '">' + opts + '</select>' + fromRem;
+    const exact = ST_OPTS.find((o) => o.value.toLowerCase() === String(raw || '').toLowerCase());
+    const label = exact ? exact.label : (raw ? (raw.length > 26 ? raw.slice(0, 26) + '…' : raw) : '— blank —');
+    return '<button type="button" class="st-sel" data-id="' + esc(r._id) + '" data-value="' + esc(exact ? exact.value : '') + '" title="' + esc(raw || 'Change status') + '" style="--c:' + c + '">' +
+      '<span class="st-dot"></span><span class="st-lbl">' + esc(label) + '</span><span class="st-car"></span></button>' + fromRem;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Status dropdown menu (coloured dot + label, like the design)       */
+  /* ------------------------------------------------------------------ */
+  const ST_OPTS = (CFG.STATUS_OPTIONS || CFG.STATUSES.map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase(), bucket: D.normStatus(v) })))
+    .map((o) => ({ ...o, color: SC[o.bucket] || '#94a3b8' }));
+  const FILTER_STATUSES = ST_OPTS.map((o) => o.bucket);   // same list & order as the menu
+  let stMenu = null, stMenuAnchor = null;
+  function closeStatusMenu() {
+    if (!stMenu) return;
+    stMenu.hidden = true;
+    if (stMenuAnchor) stMenuAnchor.classList.remove('open');
+    stMenuAnchor = null;
+  }
+  function openStatusMenu(anchor, items, current, onPick) {
+    if (stMenuAnchor === anchor) { closeStatusMenu(); return; }
+    if (!stMenu) {
+      stMenu = document.createElement('div');
+      stMenu.className = 'st-menu'; stMenu.setAttribute('role', 'listbox'); stMenu.hidden = true;
+      document.body.appendChild(stMenu);
+      stMenu.addEventListener('click', (e) => e.stopPropagation());
+    }
+    closeStatusMenu();
+    stMenu.innerHTML = items.map((o, i) => '<button type="button" role="option" class="st-opt' + (o.value === current ? ' on' : '') + '" data-i="' + i + '">' +
+      '<span class="st-dot" style="background:' + o.color + '"></span><span>' + esc(o.label) + '</span></button>').join('');
+    $$('.st-opt', stMenu).forEach((b) => b.addEventListener('click', () => { const o = items[+b.dataset.i]; closeStatusMenu(); onPick(o.value); }));
+    stMenu.hidden = false;
+    stMenuAnchor = anchor; anchor.classList.add('open');
+    const r = anchor.getBoundingClientRect();
+    const w = Math.max(r.width, 200), h = stMenu.offsetHeight;
+    let top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8 && r.top - h - 6 > 8) top = r.top - h - 6;
+    stMenu.style.minWidth = w + 'px';
+    stMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - stMenu.offsetWidth - 8)) + 'px';
+    stMenu.style.top = top + 'px';
+    const on = $('.st-opt.on', stMenu) || $('.st-opt', stMenu); if (on) on.focus({ preventScroll: true });
+  }
+  function filterStatusItems() {
+    const sel = $('#fStatus');
+    return Array.from(sel.options).map((o) => ({ value: o.value, label: o.textContent, color: o.value ? (SC[o.value] || '#94a3b8') : '#94a3b8' }));
+  }
+  function syncStatusFilterBtn() {
+    const sel = $('#fStatus'), btn = $('#fStatusBtn');
+    if (!sel || !btn) return;
+    const v = sel.value, o = sel.options[sel.selectedIndex];
+    btn.style.setProperty('--c', v ? (SC[v] || '#94a3b8') : '#94a3b8');
+    btn.classList.toggle('all', !v);
+    $('.st-lbl', btn).textContent = o ? o.textContent : 'All Status';
   }
 
   function toast(msg, type, action) {
@@ -238,7 +286,9 @@
     const flights = flightGroups(S.records).sort((a, b) => a.label.localeCompare(b.label));
     fillSelect('#fSector', [['', 'All Sectors']].concat(sectors.map(([s, rows]) => [s, s + ' (' + rows.length + ')'])), S.filters.sector);
     fillSelect('#fFlight', [['', 'All Flights']].concat(flights.map((f) => [f.key, f.label + ' (' + f.rows.length + ')'])), S.filters.flight);
-    fillSelect('#fStatus', [['', 'All Status']].concat(BUCKETS.map((b) => [b, b])), S.filters.status);
+    const stList = FILTER_STATUSES.concat(S.filters.status && !FILTER_STATUSES.includes(S.filters.status) && BUCKETS.includes(S.filters.status) ? [S.filters.status] : []);
+    fillSelect('#fStatus', [['', 'All Status']].concat(stList.map((b) => [b, b])), S.filters.status);
+    syncStatusFilterBtn();
     fillSelect('#flightPick', [['', 'All flights']].concat(flights.map((f) => [f.key, f.label])), $('#flightPick').value);
   }
   function fillSelect(sel, pairs, val) {
@@ -267,7 +317,9 @@
     $('#fFrom').value = isoInput(S.filters.from);
     $('#fTo').value = isoInput(S.filters.to);
     $('#fSector').value = S.filters.sector; $('#fFlight').value = S.filters.flight;
+    if (S.filters.status && !Array.from($('#fStatus').options).some((o) => o.value === S.filters.status)) $('#fStatus').add(new Option(S.filters.status, S.filters.status));
     $('#fStatus').value = S.filters.status; $('#fMawb').value = S.filters.mawb;
+    syncStatusFilterBtn();
   }
   function passNonDate(r) {
     const f = S.filters;
@@ -369,11 +421,13 @@
     { k: 'sectors', label: 'Total Sectors', icon: 'map-pinned', c: '#14b8a6', c2: '#22c55e', go: 'sector' },
     { k: 'transit', label: 'Avg Transit (Hrs)', icon: 'timer', c: '#f43f5e', c2: '#f59e0b', go: 'flight', dec: 1 },
     { k: 'Booked', label: 'Booked', icon: 'notebook-pen', c: SC.Booked, c2: '#94a3b8', status: true },
-    { k: 'Manifested', label: 'Manifested', icon: 'clipboard-check', c: SC.Manifested, c2: '#6366f1', status: true },
+    { k: 'Manifest', label: 'Manifest', icon: 'clipboard-check', c: SC.Manifest, c2: '#6366f1', status: true },
     { k: 'Departed', label: 'Departed', icon: 'plane-takeoff', c: SC.Departed, c2: '#f97316', status: true },
+    { k: 'Transit', label: 'Transit', icon: 'plane', c: SC.Transit, c2: '#818cf8', status: true },
     { k: 'Arrived', label: 'Arrived', icon: 'plane-landing', c: SC.Arrived, c2: '#6366f1', status: true },
     { k: 'Delivered', label: 'Delivered', icon: 'package-check', c: SC.Delivered, c2: '#14b8a6', status: true },
-    { k: 'Exception', label: 'Offloaded / Exception', icon: 'octagon-alert', c: SC.Exception, c2: '#f97316', status: true }
+    { k: 'Pending', label: 'Pending', icon: 'clock', c: SC.Pending, c2: '#f59e0b', status: true },
+    { k: 'Off Load', label: 'Off Load', icon: 'octagon-alert', c: SC['Off Load'], c2: '#f97316', status: true }
   ];
 
   function renderKpis() {
@@ -478,14 +532,14 @@
 
   function progressFor(r) {
     if (r.status === 'Arrived' || r.status === 'Delivered') return 1;
-    if (r.status === 'Departed') {
+    if (r.status === 'Departed' || r.status === 'Transit') {
       if (r.departure && r.arrival && r.arrival > r.departure) {
         const p = (Date.now() - r.departure) / (r.arrival - r.departure);
         return Math.max(0.1, Math.min(0.92, p));
       }
       return 0.5;
     }
-    if (r.status === 'Manifested') return 0.03;
+    if (r.status === 'Manifest') return 0.03;
     return 0;
   }
 
@@ -531,8 +585,8 @@
       I.topMonth ? card('Highest booking month', I.topMonth.label, nf(I.topMonth.mawb) + ' MAWB · ' + nf(I.topMonth.weight) + ' kg', '#f59e0b') : '',
       card('Average weight per MAWB', nf(a.avgW, 1) + ' kg', 'Avg bags/MAWB: ' + nf(a.avgB, 1), '#22c55e'),
       I.topDel && I.topDel.p > 0 ? card('Highest delivered % (≥5 records)', esc(I.topDel.s), I.topDel.p.toFixed(1) + '% delivered', '#22c55e') : card('Highest delivered %', '—', 'No sector has Delivered status yet', '#22c55e'),
-      card('Shipment status now', nf(a.status.Arrived) + ' Arrived', nf(a.status.Manifested) + ' Manifested · ' + nf(a.status.Departed) + ' Departed · ' + nf(a.status.Delivered) + ' Delivered', '#a855f7'),
-      card('Needs attention', nf(a.status.Exception + a.status.Pending + a.status.Blank) + ' records', nf(a.status.Exception) + ' exception · ' + nf(a.status.Pending) + ' pending · ' + nf(a.status.Blank) + ' blank', '#ef4444')
+      card('Shipment status now', nf(a.status.Arrived) + ' Arrived', nf(a.status.Manifest) + ' Manifest · ' + nf(a.status.Departed) + ' Departed · ' + nf(a.status.Transit) + ' Transit · ' + nf(a.status.Delivered) + ' Delivered', '#a855f7'),
+      card('Needs attention', nf(a.status['Off Load'] + a.status.Pending + a.status.Blank) + ' records', nf(a.status['Off Load']) + ' off load · ' + nf(a.status.Pending) + ' pending · ' + nf(a.status.Blank) + ' blank', '#ef4444')
     ].join('');
     const rank = (el, arr, valFn, lblFn, click) => {
       const max = arr.length ? valFn(arr[0]) : 1;
@@ -633,12 +687,13 @@
     const idx = FLOW.indexOf(r.status);
     const stepDate = {
       Booked: r.date ? ['Date', r.date] : null,
-      Manifested: r.status === 'Manifested' && r.statusDate ? ['Status text', r.statusDate] : null,
+      Manifest: r.status === 'Manifest' && r.statusDate ? ['Status text', r.statusDate] : null,
+      Transit: r.status === 'Transit' && r.statusDate ? ['Status text', r.statusDate] : null,
       Departed: r.departure ? ['Flight Departure Date', r.departure] : null,
       Arrived: r.arrival ? ['Flight Arrival Date', r.arrival] : null,
       Delivered: r.status === 'Delivered' && r.statusDate ? ['Status text', r.statusDate] : null
     };
-    const stIcons = { Booked: 'notebook-pen', Manifested: 'clipboard-check', Departed: 'plane-takeoff', Arrived: 'plane-landing', Delivered: 'package-check' };
+    const stIcons = { Booked: 'notebook-pen', Manifest: 'clipboard-check', Departed: 'plane-takeoff', Transit: 'plane', Arrived: 'plane-landing', Delivered: 'package-check' };
     const curIdx = idx >= 0 ? idx : 0;
     const steps = FLOW.map((s, i) => {
       const done = idx >= 0 && i <= idx;
@@ -650,7 +705,7 @@
     }).join('');
     const progW = idx > 0 ? 'calc((100% - 48px) * ' + (idx / (FLOW.length - 1)) + ')' : '0';
     const note = idx < 0
-      ? '<div class="banner ' + (r.status === 'Exception' ? 'err' : 'warn') + '" style="margin-top:12px"><i data-lucide="alert-triangle"></i> Current status text "<b>' + esc(r.statusRaw || 'blank') + '</b>" is not a standard milestone (' + r.status + '). The timeline does not assume any progress.</div>'
+      ? '<div class="banner ' + (r.status === 'Off Load' ? 'err' : 'warn') + '" style="margin-top:12px"><i data-lucide="alert-triangle"></i> Current status text "<b>' + esc(r.statusRaw || 'blank') + '</b>" is not a standard milestone (' + r.status + '). The timeline does not assume any progress.</div>'
       : '';
     out.innerHTML =
       (siblings.length > 1 ? '<div class="banner warn"><i data-lucide="copy"></i> This MAWB appears in ' + siblings.length + ' rows (' + siblings.map((x) => '<a class="clickable" data-track="' + esc(x._id) + '">row ' + x._row + '</a>').join(', ') + ').</div>' : '') +
@@ -721,6 +776,7 @@
     const rec = byId(sel.dataset.id);
     const newStatus = sel.value;
     if (!rec || !newStatus) return;
+    if (String(rec.statusRaw || '').toLowerCase() === newStatus.toLowerCase()) return;
     if (!canEdit()) { toast('You do not have permission to update status.', 'err'); return; }
     const before = { statusRaw: rec.statusRaw, statusText: rec.statusText, statusFromRemarks: rec.statusFromRemarks, status: rec.status, statusDate: rec.statusDate };
     if (!confirm('Change status of MAWB ' + rec.mawb + '\n\n"' + (rec.statusRaw || 'blank') + '"  →  "' + newStatus + '"\n\nThis writes only the Status cell in the Google Sheet.')) { S.dirty.add(S.page); renderPage(S.page); return; }
@@ -770,12 +826,12 @@
 
   function renderSector() {
     const secs = sectorStats(S.filtered);
-    const flat = secs.map((x) => ({ ...x, accepted: x.status.Manifested, departed: x.status.Departed, arrived: x.status.Arrived, delivered: x.status.Delivered, other: x.status.Exception + x.status.Pending + x.status.Blank + x.status.Booked }));
+    const flat = secs.map((x) => ({ ...x, accepted: x.status.Manifest, departed: x.status.Departed + x.status.Transit, arrived: x.status.Arrived, delivered: x.status.Delivered, other: x.status['Off Load'] + x.status.Pending + x.status.Blank + x.status.Booked }));
     sortableTable('#sectorTable', [
       ['s', 'Sector', '', (r) => '<span class="clickable" data-go="' + esc(r.s) + '">' + esc(r.s) + '</span>'],
       ['mawb', 'Total MAWB', 'num', (r) => nf(r.mawb)], ['bags', 'Final Bags', 'num', (r) => nf(r.bags)], ['weight', 'Final Weight', 'num', (r) => nf(r.weight)],
       ['flights', 'Flights', 'num', (r) => nf(r.flights)], ['avgW', 'Avg Wt / MAWB', 'num', (r) => nf(r.avgW, 1)], ['avgB', 'Avg Bags / MAWB', 'num', (r) => nf(r.avgB, 1)],
-      ['accepted', 'Manifested', 'num', (r) => nf(r.accepted)], ['departed', 'Departed', 'num', (r) => nf(r.departed)], ['arrived', 'Arrived', 'num', (r) => nf(r.arrived)],
+      ['accepted', 'Manifest', 'num', (r) => nf(r.accepted)], ['departed', 'Departed', 'num', (r) => nf(r.departed)], ['arrived', 'Arrived', 'num', (r) => nf(r.arrived)],
       ['delivered', 'Delivered', 'num', (r) => nf(r.delivered)], ['other', 'Other', 'num', (r) => nf(r.other)]
     ], flat, { defaultKey: 'mawb', onRow: (s) => setFilter({ sector: s }, 'shipments') });
 
@@ -995,14 +1051,14 @@
   const REPORTS = {
     daily: { t: 'Daily Shipment Report', i: 'calendar-days', d: 'Per day: MAWB, bags, weight and status counts', f: () => {
       const P = periods(S.filtered, 'day').filter((p) => p.records);
-      return { cols: ['Date', 'MAWB', 'Final Bags', 'Final Weight (KG)', 'Manifested', 'Departed', 'Arrived', 'Delivered', 'Other'], rows: P.reverse().map((p) => [p.label, p.mawb, p.bags, p.weight, p.status.Manifested, p.status.Departed, p.status.Arrived, p.status.Delivered, p.status.Booked + p.status.Exception + p.status.Pending + p.status.Blank]) };
+      return { cols: ['Date', 'MAWB', 'Final Bags', 'Final Weight (KG)', 'Manifest', 'Departed / Transit', 'Arrived', 'Delivered', 'Other'], rows: P.reverse().map((p) => [p.label, p.mawb, p.bags, p.weight, p.status.Manifest, p.status.Departed + p.status.Transit, p.status.Arrived, p.status.Delivered, p.status.Booked + p.status['Off Load'] + p.status.Pending + p.status.Blank]) };
     } },
     datewise: { t: 'Date-wise MAWB Report', i: 'list-ordered', d: 'Every MAWB ordered by booking date', f: () => ({
       cols: ['Date', 'MAWB No.', 'Sector', 'Flight', 'Final Bags', 'Final Weight', 'Status'],
       rows: S.filtered.slice().sort(sortByRecent).map((r) => [fd(r.date), r.mawb, r.sector, r.flight, r.bags, r.weight, r.statusRaw]) }) },
     sector: { t: 'Sector-wise Report', i: 'map-pinned', d: 'MAWB, bags, weight, averages & status by sector', f: () => ({
-      cols: ['Sector', 'Total MAWB', 'Final Bags', 'Final Weight', 'Flights', 'Avg Wt/MAWB', 'Avg Bags/MAWB', 'Manifested', 'Departed', 'Arrived', 'Delivered'],
-      rows: sectorStats(S.filtered).map((s) => [s.s, s.mawb, s.bags, s.weight, s.flights, +s.avgW.toFixed(1), +s.avgB.toFixed(1), s.status.Manifested, s.status.Departed, s.status.Arrived, s.status.Delivered]) }) },
+      cols: ['Sector', 'Total MAWB', 'Final Bags', 'Final Weight', 'Flights', 'Avg Wt/MAWB', 'Avg Bags/MAWB', 'Manifest', 'Departed / Transit', 'Arrived', 'Delivered'],
+      rows: sectorStats(S.filtered).map((s) => [s.s, s.mawb, s.bags, s.weight, s.flights, +s.avgW.toFixed(1), +s.avgB.toFixed(1), s.status.Manifest, s.status.Departed + s.status.Transit, s.status.Arrived, s.status.Delivered]) }) },
     flight: { t: 'Flight-wise Report', i: 'plane', d: 'MAWB, bags and weight per flight number', f: () => ({
       cols: ['Flight', 'Sectors', 'Total MAWB', 'Final Bags', 'Final Weight', 'Arrived', 'Delivered'],
       rows: flightGroups(S.filtered).map((f) => { const a = agg(f.rows); return [f.label, uniq(f.rows.map((r) => r.sector)).join(', '), a.mawb, a.bags, a.weight, a.status.Arrived, a.status.Delivered]; }).sort((a, b) => b[2] - a[2]) }) },
@@ -1118,6 +1174,10 @@
   function bind() {
     $$('.nav-item').forEach((n) => n.addEventListener('click', () => showPage(n.dataset.page)));
     document.addEventListener('click', (e) => {
+      const sb = e.target.closest('button.st-sel[data-id]');
+      if (sb) { if (!sb.disabled) openStatusMenu(sb, ST_OPTS, sb.dataset.value, (v) => changeStatus({ dataset: { id: sb.dataset.id }, value: v })); }
+      else if (e.target.closest('#fStatusBtn')) openStatusMenu($('#fStatusBtn'), filterStatusItems(), $('#fStatus').value, (v) => { const sel = $('#fStatus'); sel.value = v; syncStatusFilterBtn(); sel.dispatchEvent(new Event('change')); });
+      else closeStatusMenu();
       const g = e.target.closest('[data-goto]'); if (g) { showPage(g.dataset.goto); $('#profileMenu').hidden = true; }
       const t = e.target.closest('[data-track]'); if (t) openTrack(t.dataset.track);
       const chip = e.target.closest('.chip[data-k]');
@@ -1125,7 +1185,6 @@
       if (!e.target.closest('#profileBtn')) $('#profileMenu').hidden = true;
     });
     document.addEventListener('change', (e) => {
-      if (e.target.matches('.st-sel')) changeStatus(e.target);
       if (e.target.matches('.file-input') && e.target.files[0]) { loadFile(e.target.files[0]); e.target.value = ''; }
     });
     $('#menuBtn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
@@ -1149,6 +1208,10 @@
 
     // filters
     ['#fFrom', '#fTo', '#fSector', '#fFlight', '#fStatus'].forEach((s) => $(s).addEventListener('change', () => { readFilterInputs(); applyFilters(); }));
+    $('#fStatus').addEventListener('change', syncStatusFilterBtn);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStatusMenu(); });
+    window.addEventListener('resize', closeStatusMenu);
+    document.addEventListener('scroll', (e) => { if (stMenu && !stMenu.contains(e.target)) closeStatusMenu(); }, true);
     let mt; $('#fMawb').addEventListener('input', () => { clearTimeout(mt); mt = setTimeout(() => { readFilterInputs(); applyFilters(); }, 250); });
     $('#resetFilters').addEventListener('click', () => { S.filters = { from: null, to: null, sector: '', flight: '', status: '', mawb: '' }; writeFilterInputs(); $$('#trendQuick button').forEach((b) => b.classList.toggle('on', b.dataset.q === 'all')); applyFilters(); });
 
