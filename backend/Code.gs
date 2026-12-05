@@ -348,10 +348,12 @@ function setup() {
 /** Hashes every password typed in column F and clears the plain text. */
 function hashPasswords() {
   var sh = usersSheet_();
-  var values = sh.getDataRange().getValues();
+  // Display values = exactly what you typed (Sheets can turn "0123456" into 123456 otherwise)
+  var values = sh.getDataRange().getDisplayValues();
+  sh.getRange('F2:F200').setNumberFormat('@');   // keep future passwords as plain text
   var n = 0;
   for (var r = 1; r < values.length; r++) {
-    var pw = String(values[r][5] || '');
+    var pw = String(values[r][5] || '').trim();
     if (pw) {
       if (pw.length < 6) { Logger.log('Row ' + (r + 1) + ': password too short (min 6), skipped.'); continue; }
       var salt = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
@@ -360,8 +362,19 @@ function hashPasswords() {
       n++;
     }
   }
+  if (n) resetLoginLock();
   Logger.log(n + ' password(s) hashed.');
   try { SpreadsheetApp.getActive().toast(n + ' password(s) hashed', 'SKYNET Dashboard'); } catch (e) {}
+}
+
+/** Clears the "Too many failed attempts" lock for every user (run from the editor or menu). */
+function resetLoginLock() {
+  var values = usersSheet_().getDataRange().getValues();
+  var keys = [];
+  for (var r = 1; r < values.length; r++) if (values[r][0]) keys.push('fail_' + String(values[r][0]).trim().toLowerCase());
+  if (keys.length) CacheService.getScriptCache().removeAll(keys);
+  Logger.log('Login lock cleared for ' + keys.length + ' user(s).');
+  try { SpreadsheetApp.getActive().toast('Login lock cleared', 'SKYNET Dashboard'); } catch (e) {}
 }
 
 /** Adds a menu when the script is bound to the spreadsheet (Extensions → Apps Script). */
@@ -370,6 +383,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('SKYNET Dashboard')
       .addItem('1. Setup (first time)', 'setup')
       .addItem('2. Hash typed passwords', 'hashPasswords')
+      .addItem('3. Reset login lock', 'resetLoginLock')
       .addToUi();
   } catch (e) {}
 }
