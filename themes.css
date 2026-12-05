@@ -1,0 +1,284 @@
+/* ==========================================================================
+   themes.css — 5 gradient colour themes + 3D animation layer
+   Loaded AFTER style.css. "Classic Navy" = original look (no data-theme).
+   Themes: pink · peacock · blackorange · skynet · aurora
+   ========================================================================== */
+
+/* ---------------------------- Theme tokens ---------------------------- */
+html[data-theme="pink"] {
+  --t1: #ec4899; --t2: #f472b6; --t3: #c084fc; --t-on: #fff;
+  --bg-a: #ffe4f0; --bg-b: #fbcfe8; --bg-c: #fdf2f8; --bg-d: #f5d0fe;
+  --orb1: #f9a8d4; --orb2: #f0abfc; --orb3: #fecdd3;
+  --text: #4a1534; --muted: #9b5a7c; --muted2: #7a3b5c; --link: #c2185b;
+  --panel: rgba(255, 255, 255, 0.62); --panel-2: rgba(255, 240, 247, 0.75); --surface: #fff5fa; --input-bg: rgba(255,255,255,.85);
+  --line: rgba(219, 39, 119, 0.14); --line-2: rgba(219, 39, 119, 0.24);
+  --sky: #db2777; --blue: #ec4899; --soft: rgba(236, 72, 153, 0.14);
+  --shadow: 0 12px 30px rgba(190, 24, 93, 0.12), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  --glow: 0 0 0 1px rgba(236, 72, 153, 0.3), 0 0 26px rgba(236, 72, 153, 0.22);
+  --globe-bg: radial-gradient(circle at 50% 45%, #5b1a45 0%, #3b0f30 60%, #24081d 100%);
+  --scheme: light; --sidebar-bg: linear-gradient(180deg, rgba(255,255,255,.78), rgba(253,232,243,.82));
+  --hover: rgba(236, 72, 153, 0.08);
+}
+html[data-theme="peacock"] {
+  --t1: #0077b6; --t2: #00b4d8; --t3: #00c9a7; --t-on: #fff;
+  --bg-a: #011c27; --bg-b: #03384d; --bg-c: #045b63; --bg-d: #0a2f5c;
+  --orb1: #00b4d8; --orb2: #00c9a7; --orb3: #3a86ff;
+  --text: #e3f8fc; --muted: #86b8c6; --muted2: #b3dbe5; --link: #5ee6ff;
+  --panel: rgba(4, 44, 60, 0.58); --panel-2: rgba(6, 60, 78, 0.55); --surface: #05303f; --input-bg: rgba(2, 30, 42, .75);
+  --line: rgba(94, 230, 255, 0.14); --line-2: rgba(94, 230, 255, 0.24);
+  --sky: #48cae4; --blue: #00b4d8; --soft: rgba(0, 180, 216, 0.16);
+  --glow: 0 0 0 1px rgba(0, 201, 167, 0.3), 0 0 26px rgba(0, 180, 216, 0.25);
+  --globe-bg: radial-gradient(circle at 50% 45%, #064b5e 0%, #032c3a 60%, #011820 100%);
+  --scheme: dark; --sidebar-bg: linear-gradient(180deg, rgba(2, 32, 44, .9), rgba(3, 44, 56, .9));
+  --hover: rgba(0, 180, 216, 0.1);
+}
+html[data-theme="blackorange"] {
+  --t1: #ff3d00; --t2: #ff7a00; --t3: #ffb347; --t-on: #fff;
+  --bg-a: #050505; --bg-b: #1c0c00; --bg-c: #0d0d0d; --bg-d: #2e1200;
+  --orb1: #ff7a00; --orb2: #ff3d00; --orb3: #ffb347;
+  --text: #fff4e8; --muted: #b89a80; --muted2: #e0c4aa; --link: #ffa94d;
+  --panel: rgba(22, 16, 12, 0.66); --panel-2: rgba(34, 22, 12, 0.6); --surface: #1a120b; --input-bg: rgba(10, 8, 6, .8);
+  --line: rgba(255, 140, 50, 0.14); --line-2: rgba(255, 140, 50, 0.26);
+  --sky: #ff8c32; --blue: #ff7a00; --soft: rgba(255, 122, 0, 0.16);
+  --glow: 0 0 0 1px rgba(255, 122, 0, 0.35), 0 0 26px rgba(255, 90, 0, 0.28);
+  --globe-bg: radial-gradient(circle at 50% 45%, #2b1405 0%, #140a03 60%, #050302 100%);
+  --scheme: dark; --sidebar-bg: linear-gradient(180deg, rgba(8, 6, 4, .94), rgba(22, 12, 4, .94));
+  --hover: rgba(255, 122, 0, 0.1);
+}
+html[data-theme="skynet"] {
+  --t1: #c8102e; --t2: #e32b2b; --t3: #ff6b5a; --t-on: #fff;
+  --bg-a: #15171b; --bg-b: #262a31; --bg-c: #34151a; --bg-d: #1d2026;
+  --orb1: #e32b2b; --orb2: #9ca3af; --orb3: #ff6b5a;
+  --text: #f3f4f6; --muted: #a3a8b3; --muted2: #d1d5db; --link: #ff7b70;
+  --panel: rgba(38, 41, 48, 0.62); --panel-2: rgba(48, 52, 60, 0.55); --surface: #24272d; --input-bg: rgba(20, 22, 26, .8);
+  --line: rgba(255, 255, 255, 0.09); --line-2: rgba(255, 255, 255, 0.16);
+  --sky: #ff5a4e; --blue: #e32b2b; --soft: rgba(227, 43, 43, 0.16);
+  --glow: 0 0 0 1px rgba(227, 43, 43, 0.35), 0 0 26px rgba(227, 43, 43, 0.25);
+  --globe-bg: radial-gradient(circle at 50% 45%, #2e3138 0%, #1c1e23 60%, #111215 100%);
+  --scheme: dark; --sidebar-bg: linear-gradient(180deg, rgba(24, 26, 30, .94), rgba(32, 20, 22, .94));
+  --hover: rgba(227, 43, 43, 0.1);
+}
+html[data-theme="aurora"] {
+  --t1: #7c3aed; --t2: #c026d3; --t3: #06b6d4; --t-on: #fff;
+  --bg-a: #0e0225; --bg-b: #2a0b55; --bg-c: #0b2452; --bg-d: #3b0a4a;
+  --orb1: #8b5cf6; --orb2: #ec4899; --orb3: #06b6d4;
+  --text: #f1eaff; --muted: #a99bc9; --muted2: #d4c8f0; --link: #d8b4fe;
+  --panel: rgba(30, 14, 64, 0.58); --panel-2: rgba(42, 20, 84, 0.52); --surface: #1d0d40; --input-bg: rgba(16, 6, 36, .78);
+  --line: rgba(196, 160, 255, 0.14); --line-2: rgba(196, 160, 255, 0.25);
+  --sky: #c084fc; --blue: #8b5cf6; --soft: rgba(139, 92, 246, 0.18);
+  --glow: 0 0 0 1px rgba(192, 132, 252, 0.35), 0 0 26px rgba(192, 38, 211, 0.25);
+  --globe-bg: radial-gradient(circle at 50% 45%, #2b1263 0%, #170838 60%, #0b031d 100%);
+  --scheme: dark; --sidebar-bg: linear-gradient(180deg, rgba(16, 6, 40, .92), rgba(28, 8, 56, .92));
+  --hover: rgba(139, 92, 246, 0.12);
+}
+
+/* ------------------- Shared overrides for all new themes ------------------- */
+html[data-theme] { background: var(--bg-a); }
+html[data-theme] body {
+  background: linear-gradient(-45deg, var(--bg-a), var(--bg-b), var(--bg-c), var(--bg-d));
+  background-size: 400% 400%;
+  animation: tGrad 22s ease infinite;
+  color: var(--text);
+}
+@keyframes tGrad { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+html[data-theme] .sidebar { background: var(--sidebar-bg); }
+html[data-theme] .brand-text strong,
+html[data-theme] .greet h1 { background: linear-gradient(90deg, var(--t1), var(--t2), var(--t3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-theme] .nav-item { color: var(--muted2); }
+html[data-theme] .nav-item:hover { background: var(--hover); color: var(--text); }
+html[data-theme] .nav-item.active,
+html[data-theme] .seg button.on,
+html[data-theme] .btn-primary,
+html[data-theme] .pager button.on,
+html[data-theme] .timeline .step.done .bub,
+html[data-theme] .avatar {
+  background: linear-gradient(135deg, var(--t1), var(--t2) 55%, var(--t3)); background-size: 200% 200%;
+  color: var(--t-on); border-color: transparent; box-shadow: 0 8px 22px var(--soft), inset 0 1px 0 rgba(255,255,255,.25);
+  animation: tGrad 6s ease infinite;
+}
+html[data-theme] .btn-primary:hover { box-shadow: 0 14px 30px var(--soft), var(--glow); }
+html[data-theme] .sheet-link:hover, html[data-theme] .tbl.sortable th:hover { color: var(--text); }
+html[data-theme] .suggest, html[data-theme] .profile-menu, html[data-theme] .toast { background: var(--surface); }
+html[data-theme] .modal-card { background: var(--surface); }
+html[data-theme] .suggest .m mark { background: var(--soft); color: var(--text); }
+html[data-theme] .suggest button:hover, html[data-theme] .suggest button.hi,
+html[data-theme] .profile-menu button:hover, html[data-theme] .tbl tr:hover td,
+html[data-theme] .legend .li:hover, html[data-theme] .rank .r:hover { background: var(--hover); }
+html[data-theme] select, html[data-theme] input[type=date], html[data-theme] input[type=text],
+html[data-theme] input[type=url], html[data-theme] input[type=password], html[data-theme] .form input,
+html[data-theme] .seg, html[data-theme] .rep .acts button { background-color: var(--input-bg); color-scheme: var(--scheme); color: var(--text); }
+html[data-theme] select option { background: var(--surface); color: var(--text); }
+html[data-theme] .tbl th { background: var(--surface); color: var(--muted2); }
+html[data-theme] .tbl .clickable, html[data-theme] .chip, html[data-theme] .globe-label { color: var(--link); }
+html[data-theme] .chip { background: var(--soft); border-color: var(--line-2); }
+html[data-theme] .sub, html[data-theme] .cp-steps { color: var(--muted2); }
+html[data-theme] code { background: var(--soft); color: var(--link); }
+html[data-theme] .rank .n { background: var(--soft); color: var(--link); }
+html[data-theme] .rank .bar i, html[data-theme] .timeline .prog { background: linear-gradient(90deg, var(--t1), var(--t2), var(--t3)); box-shadow: 0 0 14px var(--soft); }
+html[data-theme] .timeline .bub { background: var(--surface); }
+html[data-theme] .timeline .step.current .bub { box-shadow: 0 0 0 6px var(--soft), var(--glow); }
+html[data-theme] .globe-box { background: var(--globe-bg); }
+html[data-theme] .globe-label { background: rgba(0,0,0,.45); }
+html[data-theme] .search:focus-within, html[data-theme] select:focus, html[data-theme] input:focus { border-color: var(--sky); }
+html[data-theme] .quick button > svg:first-child { background: var(--soft); }
+html[data-theme] .quick button:hover, html[data-theme] .rep:hover, html[data-theme] .btn-ghost:hover { border-color: var(--sky); box-shadow: 0 8px 22px var(--soft); }
+html[data-theme] .rep.sel { border-color: var(--sky); }
+html[data-theme] .insight::after { background: radial-gradient(circle, var(--ic, var(--soft)), transparent 70%); }
+
+/* light theme (Baby Pink) — readable status colours */
+html[data-theme="pink"] .tag-red { color: #b91c1c; } html[data-theme="pink"] .tag-amber { color: #a16207; }
+html[data-theme="pink"] .tag-blue { color: #1d4ed8; } html[data-theme="pink"] .tag-purple { color: #7e22ce; }
+html[data-theme="pink"] .tag-gray { color: #475569; } html[data-theme="pink"] .tag-green { color: #15803d; }
+html[data-theme="pink"] .banner.warn { color: #92400e; } html[data-theme="pink"] .banner.err, html[data-theme="pink"] .err, html[data-theme="pink"] .cp-icon { color: #b91c1c; }
+html[data-theme="pink"] .banner.info { color: #9d174d; background: var(--soft); border-color: var(--line-2); }
+html[data-theme="pink"] .rank .bar, html[data-theme="pink"] .timeline::before, html[data-theme="pink"] .switch span { background: rgba(219,39,119,.12); }
+html[data-theme="pink"] .modal { background: rgba(80, 10, 50, .35); }
+html[data-theme="pink"] #bg3d { opacity: .55; }
+
+/* ---------------------------- Floating 3D orbs ---------------------------- */
+.orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; perspective: 900px; display: none; }
+html[data-theme] .orbs { display: block; }
+.orbs i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .45; transform-style: preserve-3d; will-change: transform; }
+.orbs i:nth-child(1) { width: 460px; height: 460px; left: -120px; top: -80px; background: radial-gradient(circle at 30% 30%, var(--orb1), transparent 65%); animation: orbA 26s ease-in-out infinite; }
+.orbs i:nth-child(2) { width: 520px; height: 520px; right: -160px; top: 30%; background: radial-gradient(circle at 40% 40%, var(--orb2), transparent 65%); animation: orbB 32s ease-in-out infinite; }
+.orbs i:nth-child(3) { width: 380px; height: 380px; left: 35%; bottom: -160px; background: radial-gradient(circle at 50% 50%, var(--orb3), transparent 65%); animation: orbC 28s ease-in-out infinite; }
+html[data-theme="pink"] .orbs i { opacity: .55; }
+@keyframes orbA { 0%,100% { transform: translate3d(0,0,0) rotateY(0) scale(1); } 50% { transform: translate3d(140px,90px,120px) rotateY(180deg) scale(1.15); } }
+@keyframes orbB { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(-160px,-70px,80px) scale(.9); } }
+@keyframes orbC { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(90px,-120px,60px) scale(1.2); } }
+
+/* ------------------------------ 3D card effects ------------------------------ */
+html[data-theme] .page.active .card,
+html[data-theme] .page.active .sc { animation: card3d .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes card3d { from { opacity: 0; transform: perspective(900px) rotateX(14deg) translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* animated gradient border on glass cards */
+html[data-theme] .card.glass::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(120deg, var(--t1), transparent 30%, transparent 70%, var(--t3)); background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: .55; animation: tGrad 9s linear infinite;
+}
+/* KPI: gradient icon spin + light sweep */
+html[data-theme] .kpi::after { height: 3px; background: linear-gradient(90deg, var(--c), var(--t2), transparent); }
+.kpi .shine { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%); transform: translateX(-120%); }
+/* ============================ 3D KPI cards (all themes) ============================ */
+.kpis { perspective: 1100px; perspective-origin: 50% 0%; }
+.kpi {
+  transform-style: preserve-3d; will-change: transform;
+  /* stacked shadows = thick 3D slab with coloured edge */
+  box-shadow: 0 1px 0 rgba(255,255,255,.10) inset, 0 -1px 0 rgba(0,0,0,.25) inset,
+              0 3px 0 -1px var(--c-line), 0 7px 0 -3px var(--c-soft),
+              0 22px 34px -14px rgba(0,0,0,.65), 0 0 0 1px var(--c-soft);
+  background-image: linear-gradient(160deg, rgba(255,255,255,.07), transparent 45%), linear-gradient(0deg, var(--c-soft), transparent 60%);
+  transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;
+}
+/* kpiIn uses `transform` only before/during entry (fill: backwards) so the mouse-tilt can use `transform` afterwards;
+   the idle float uses the separate `translate` / `rotate` properties, so the two never fight or restart. */
+.page.active .kpi { animation: kpiIn .8s cubic-bezier(.2,.9,.25,1.2) backwards, kpiFloat 7s ease-in-out 1s infinite; }
+.page.active .kpi:nth-child(1) { animation-delay: 0s, 1s; }    .page.active .kpi:nth-child(2) { animation-delay: .06s, 1.6s; }
+.page.active .kpi:nth-child(3) { animation-delay: .12s, 2.2s; } .page.active .kpi:nth-child(4) { animation-delay: .18s, 2.8s; }
+.page.active .kpi:nth-child(5) { animation-delay: .24s, 3.4s; } .page.active .kpi:nth-child(6) { animation-delay: .30s, 4s; }
+.page.active .kpi:nth-child(7) { animation-delay: .36s, 1.3s; } .page.active .kpi:nth-child(8) { animation-delay: .42s, 1.9s; }
+.page.active .kpi:nth-child(9) { animation-delay: .48s, 2.5s; } .page.active .kpi:nth-child(10) { animation-delay: .54s, 3.1s; }
+.page.active .kpi:nth-child(11) { animation-delay: .60s, 3.7s; } .page.active .kpi:nth-child(12) { animation-delay: .66s, 4.3s; }
+@keyframes kpiIn { from { opacity: 0; transform: rotateX(-55deg) translateY(30px) translateZ(-80px); } to { opacity: 1; transform: none; } }
+@keyframes kpiFloat { 0%,100% { translate: 0 0; rotate: 1 -1 0 0deg; } 25% { translate: 0 -4px; rotate: 1 -1 0 4deg; } 75% { translate: 0 -1px; rotate: -1 1 0 3deg; } }
+/* on hover the mouse-tilt takes over and the card lifts toward the viewer */
+.page.active .kpi:hover { animation-play-state: running, paused; }
+.kpi:hover { box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 4px 0 -1px var(--c), 0 10px 0 -4px var(--c-line),
+                         0 34px 50px -16px rgba(0,0,0,.75), 0 0 34px var(--c-soft), 0 0 0 1px var(--c-line); }
+.kpi .k-ico {
+  transform: translateZ(40px); animation: icoSpin 6s ease-in-out infinite;
+  box-shadow: 0 10px 22px var(--c-soft), 0 3px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.45), inset 0 -4px 8px rgba(0,0,0,.25);
+}
+.kpi:nth-child(2n) .k-ico { animation-delay: -2s; } .kpi:nth-child(3n) .k-ico { animation-delay: -4s; }
+@keyframes icoSpin { 0%,70%,100% { transform: translateZ(40px) rotateY(0); } 80% { transform: translateZ(46px) rotateY(180deg) scale(1.06); } 90% { transform: translateZ(46px) rotateY(360deg); } }
+.kpi .k-val { text-shadow: 0 1px 0 rgba(0,0,0,.35), 0 3px 0 rgba(0,0,0,.18), 0 8px 18px var(--c-soft); }
+html[data-theme="pink"] .kpi .k-val { text-shadow: 0 2px 0 rgba(255,255,255,.8), 0 6px 14px var(--c-soft); }
+.kpi:hover .shine { animation: shine .9s ease; }
+
+/* ============================ Entry Form button ============================ */
+.btn-entry {
+  position: relative; overflow: hidden; color: #fff; text-decoration: none;
+  background: linear-gradient(135deg, #16a34a, #22c55e 50%, #14b8a6); background-size: 200% 200%; animation: tGrad 6s ease infinite;
+  box-shadow: 0 8px 22px rgba(34,197,94,.35), inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 -1px rgba(0,0,0,.25);
+}
+.btn-entry:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(34,197,94,.45), inset 0 1px 0 rgba(255,255,255,.3); }
+.btn-entry::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%); transform: translateX(-120%); animation: shine 3.5s ease-in-out infinite; }
+@media (max-width: 860px) { .btn-entry span { display: none; } .btn-entry { padding: 0 12px; } }
+@keyframes shine { to { transform: translateX(120%); } }
+
+/* theme switch: 3D flip of the page */
+.main.theme-flip { animation: flip3d .8s cubic-bezier(.3,.7,.2,1); transform-origin: 50% 40%; }
+@keyframes flip3d { 0% { transform: perspective(1400px) rotateY(0); } 45% { transform: perspective(1400px) rotateY(-9deg) scale(.97); filter: blur(1px); } 100% { transform: none; } }
+
+/* ------------------------------ Theme picker ------------------------------ */
+.theme-pick { position: relative; }
+.theme-pop { position: absolute; right: 0; top: calc(100% + 10px); width: 300px; padding: 14px; border-radius: 16px; z-index: 80;
+  background: var(--surface, #0f1a3a); border: 1px solid var(--line-2); box-shadow: 0 24px 60px rgba(0,0,0,.45);
+  transform-origin: top right; animation: popIn .25s ease; }
+@keyframes popIn { from { opacity: 0; transform: perspective(600px) rotateX(-18deg) scale(.95); } }
+.theme-pop h4 { margin: 0 0 10px; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.theme-sw { border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; cursor: pointer; background: transparent; text-align: center; transition: transform .25s, box-shadow .25s; transform-style: preserve-3d; }
+.theme-sw:hover { transform: perspective(500px) rotateX(10deg) rotateY(-10deg) translateY(-3px); box-shadow: 0 12px 24px rgba(0,0,0,.3); }
+.theme-sw.on { border-color: var(--sky); box-shadow: var(--glow); }
+.theme-sw .ball { height: 44px; border-radius: 9px; background-size: 200% 200%; animation: tGrad 5s ease infinite; box-shadow: inset 0 -8px 18px rgba(0,0,0,.25), inset 0 6px 12px rgba(255,255,255,.3); }
+.theme-sw small { display: block; font-size: 10.5px; margin-top: 5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ------------------------------ SKYNET logo (transparent) ------------------------------ */
+.brand.logo-brand { flex-direction: column; align-items: stretch; gap: 6px; padding: 2px 4px 18px; }
+.brand-img { display: block; padding: 2px 2px; background: none; transition: transform .4s; transform-style: preserve-3d; }
+.brand-img:hover { transform: perspective(600px) rotateY(-12deg) rotateX(6deg); }
+.brand-img img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+.brand-img .logo-mark { display: none; }
+html[data-theme="pink"] .brand-img img { filter: drop-shadow(0 3px 6px rgba(190,24,93,.18)); }
+.brand.logo-brand .brand-text { text-align: center; white-space: nowrap; }
+.brand.logo-brand .brand-text span { font-size: 9.5px; }
+
+/* ---------------- Auto-hide sidebar: slim icon rail, opens on hover (desktop) ---------------- */
+@media (min-width: 861px) {
+  :root { --rail-w: 70px; }
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; height: 100vh; width: var(--rail-w); padding: 18px 10px;
+    overflow: hidden; z-index: 60; transition: width .32s cubic-bezier(.2,.8,.2,1), box-shadow .32s;
+  }
+  .sidebar:hover, .sidebar:focus-within { width: var(--sidebar-w); box-shadow: 24px 0 60px rgba(0,0,0,.45); }
+  .main { margin-left: var(--rail-w); }
+
+  /* labels fade out in the rail, fade in when opened */
+  .sidebar .nav-item { white-space: nowrap; padding: 11px 15px; }
+  .sidebar .nav-item span, .sidebar .brand-text, .sidebar .conn > div, .sidebar .sheet-link,
+  .sidebar .nav-badge { opacity: 0; transition: opacity .2s; }
+  .sidebar:hover .nav-item span, .sidebar:hover .brand-text, .sidebar:hover .conn > div, .sidebar:hover .sheet-link,
+  .sidebar:hover .nav-badge, .sidebar:focus-within .nav-item span, .sidebar:focus-within .brand-text,
+  .sidebar:focus-within .conn > div, .sidebar:focus-within .sheet-link, .sidebar:focus-within .nav-badge { opacity: 1; transition-delay: .08s; }
+  .sidebar .nav-item:hover { transform: none; }
+  .sidebar .nav { overflow-x: hidden; }
+  .sidebar .conn { padding: 10px 14px; white-space: nowrap; }
+  .sidebar .sheet-link { white-space: nowrap; }
+  /* alert count shows as a red dot on the rail */
+  .sidebar:not(:hover):not(:focus-within) .nav-item:has(.nav-badge:not([hidden]))::after {
+    content: ''; position: absolute; left: 36px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red);
+  }
+
+  /* logo: compact SKYNET mark in the rail, full logo when opened */
+  .sidebar .brand-img .logo-mark { display: block; }
+  .sidebar .brand-img .logo-full { display: none; }
+  .sidebar:hover .brand-img .logo-mark, .sidebar:focus-within .brand-img .logo-mark { display: none; }
+  .sidebar:hover .brand-img .logo-full, .sidebar:focus-within .brand-img .logo-full { display: block; animation: logoIn .35s ease; }
+  .sidebar:not(:hover):not(:focus-within) .brand.logo-brand { padding-bottom: 22px; }
+  @keyframes logoIn { from { opacity: 0; transform: perspective(600px) rotateY(-25deg) scale(.9); } }
+}
+
+@media (prefers-reduced-motion: reduce) { .orbs { display: none !important; } }
+
+/* ============================ Chart hover animation ============================ */
+.card:has(.chart-box) { transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s; }
+.card:has(.chart-box):hover { transform: perspective(1200px) translateY(-6px) rotateX(2deg); box-shadow: var(--shadow), var(--glow), 0 30px 50px -20px rgba(0,0,0,.6); }
+.chart-box canvas { transition: transform .5s cubic-bezier(.2,.8,.2,1), filter .5s; }
+.chart-box:hover canvas { filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)) saturate(1.15); }
+.donut-wrap:hover .donut-center b { animation: pulseNum 1.2s ease-in-out infinite; }
+@keyframes pulseNum { 50% { transform: scale(1.12); text-shadow: 0 0 18px var(--sky); } }

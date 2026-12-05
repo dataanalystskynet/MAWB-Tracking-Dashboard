@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYNET Express India · Flight & MAWB Tracking Analytics</title>
+  <meta name="description" content="SKYNET EXPRESS INDIA PVT. LTD. — live Flight & MAWB tracking analytics dashboard" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="themes.css" />
+  <meta name="theme-color" content="#15171b" />
+  <script src="themes.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1226' stroke='%2338bdf8' stroke-width='4'/%3E%3Cpath d='M14 36l36-14-10 22-6-8z' fill='%2338bdf8'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+
+  <div class="app">
+    <!-- ============================ SIDEBAR ============================ -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand logo-brand">
+        <a class="brand-img" title="SKYNET Worldwide Express"><img class="logo-full" src="assets/skynet-logo.png" alt="SKYNET Worldwide Express — The Partnership that delivers" /><img class="logo-mark" src="assets/skynet-mark.png" alt="SKYNET" /></a>
+        <div class="brand-text">
+          <span>EXPRESS INDIA PVT. LTD. · FLIGHT &amp; MAWB TRACKING</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <a class="nav-item active" data-page="overview"><i data-lucide="layout-grid"></i><span>Overview</span></a>
+        <a class="nav-item" data-page="tracking"><i data-lucide="radar"></i><span>MAWB Tracking</span></a>
+        <a class="nav-item" data-page="shipments"><i data-lucide="package"></i><span>All Shipments</span></a>
+        <a class="nav-item" data-page="sector"><i data-lucide="map-pinned"></i><span>Sector Analysis</span></a>
+        <a class="nav-item" data-page="flight"><i data-lucide="plane"></i><span>Flight Analysis</span></a>
+        <a class="nav-item" data-page="trend"><i data-lucide="trending-up"></i><span>Trend Analysis</span></a>
+        <a class="nav-item" data-page="status"><i data-lucide="pie-chart"></i><span>Status Analysis</span></a>
+        <a class="nav-item" data-page="reports"><i data-lucide="file-bar-chart"></i><span>Reports</span></a>
+        <a class="nav-item" data-page="alerts"><i data-lucide="bell-ring"></i><span>Alerts</span><b class="nav-badge" id="navAlertBadge" hidden>0</b></a>
+        <a class="nav-item" data-page="settings"><i data-lucide="settings"></i><span>Settings</span></a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="conn" id="connBox">
+          <span class="dot" id="connDot"></span>
+          <div>
+            <b id="connText">Connecting…</b>
+            <small id="connSource">Google Sheets</small>
+          </div>
+        </div>
+        <a class="sheet-link" id="openSheetLink" target="_blank" rel="noopener"><i data-lucide="sheet"></i> Open Google Sheet</a>
+      </div>
+    </aside>
+
+    <!-- ============================ MAIN ============================ -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="menuBtn" aria-label="Menu"><i data-lucide="menu"></i></button>
+        <div class="greet">
+          <h1 id="greeting">Good Morning</h1>
+          <p>Here's what's happening with your air cargo operation today.</p>
+        </div>
+
+        <div class="search" id="globalSearchWrap">
+          <i data-lucide="search"></i>
+          <input id="globalSearch" type="text" placeholder="Search MAWB No. (e.g. 098-3136…)" autocomplete="off" spellcheck="false" />
+          <button class="clear" id="globalSearchClear" aria-label="Clear search" hidden><i data-lucide="x"></i></button>
+          <div class="suggest" id="globalSuggest" hidden></div>
+        </div>
+
+        <div class="top-actions">
+          <div class="sync-info">
+            <small>Last synced</small>
+            <b id="lastSynced">—</b>
+          </div>
+          <a class="btn btn-entry" id="entryFormBtn" href="https://dataanalystskynet.github.io/MAWB-Tracking/" target="_blank" rel="noopener" title="Open MAWB Entry Form (new tab)"><i data-lucide="file-plus-2"></i><span>Entry Form</span></a>
+          <button class="btn btn-primary" id="refreshBtn"><i data-lucide="refresh-cw"></i><span>Refresh Data</span></button>
+          <button class="icon-btn bell" id="bellBtn" aria-label="Alerts"><i data-lucide="bell"></i><b id="bellCount" hidden>0</b></button>
+          <div class="profile" id="profileBtn" tabindex="0">
+            <div class="avatar" id="avatar">?</div>
+            <div class="who"><b id="userName">Guest</b><small id="userRole">Not signed in</small></div>
+            <i data-lucide="chevron-down"></i>
+            <div class="profile-menu" id="profileMenu" hidden>
+              <button id="loginMenuBtn"><i data-lucide="log-in"></i> Sign in</button>
+              <button id="logoutMenuBtn" hidden><i data-lucide="log-out"></i> Sign out</button>
+              <button data-goto="settings"><i data-lucide="settings"></i> Settings</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="banner" id="banner" hidden></div>
+
+      <!-- ===== GLOBAL FILTERS ===== -->
+      <section class="filters glass" id="filters">
+        <div class="f"><label>From Date</label><input type="date" id="fFrom" /></div>
+        <div class="f"><label>To Date</label><input type="date" id="fTo" /></div>
+        <div class="f"><label>Sector</label><select id="fSector"><option value="">All Sectors</option></select></div>
+        <div class="f"><label>Flight</label><select id="fFlight"><option value="">All Flights</option></select></div>
+        <div class="f"><label>Status</label><select id="fStatus"><option value="">All Status</option></select></div>
+        <div class="f"><label>MAWB No.</label><input type="text" id="fMawb" placeholder="Contains…" /></div>
+        <div class="f f-btn">
+          <button class="btn btn-ghost" id="resetFilters"><i data-lucide="rotate-ccw"></i> Reset Filters</button>
+        </div>
+        <div class="f-chips" id="filterChips"></div>
+      </section>
+
+      <!-- ===== NOT CONNECTED PANEL ===== -->
+      <section class="glass connect-panel" id="connectPanel" hidden>
+        <div class="cp-icon"><i data-lucide="plug-zap"></i></div>
+        <h2 id="cpTitle">Google Sheet not connected</h2>
+        <p id="cpMsg">The dashboard could not load live data.</p>
+        <div class="cp-actions">
+          <button class="btn btn-primary" data-goto="settings"><i data-lucide="settings"></i> Open Connection Settings</button>
+          <button class="btn btn-ghost" id="cpRetry"><i data-lucide="refresh-cw"></i> Retry</button>
+          <label class="btn btn-ghost"><i data-lucide="file-spreadsheet"></i> Load Excel / CSV file<input type="file" accept=".xlsx,.xls,.csv" class="file-input" data-role="fileLoad" hidden /></label>
+        </div>
+        <ol class="cp-steps">
+          <li>Open the Google Sheet → <b>Extensions → Apps Script</b>, paste <code>backend/Code.gs</code>.</li>
+          <li>Run <b>setup()</b>, then type a password in <code>Dashboard_Users!F2</code> and run <b>hashPasswords()</b>.</li>
+          <li><b>Deploy → New deployment → Web app</b> (Execute as: Me, Access: Anyone) and copy the <code>/exec</code> URL.</li>
+          <li>Paste the URL in <b>Settings → Apps Script Web App URL</b> (or in <code>config.js</code>) and sign in.</li>
+        </ol>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                             OVERVIEW                                 -->
+      <!-- =================================================================== -->
+      <section class="page active" id="page-overview">
+        <div class="kpis" id="kpis"></div>
+
+        <div class="grid g-overview-1">
+          <div class="card glass tilt" id="activityCard">
+            <div class="card-head">
+              <h3><i data-lucide="activity"></i> Shipment Activity</h3>
+              <div class="card-tools">
+                <div class="seg" id="activityMetric">
+                  <button data-m="mawb" class="on">MAWB</button><button data-m="bags">Bags</button><button data-m="weight">Weight</button>
+                </div>
+                <select id="activityRange">
+                  <option value="thisWeek">This Week</option>
+                  <option value="lastWeek">Last Week</option>
+                  <option value="thisMonth">This Month</option>
+                  <option value="lastMonth">Last Month</option>
+                  <option value="last30" selected>Last 30 Days</option>
+                  <option value="custom">Custom Range</option>
+                </select>
+              </div>
+            </div>
+            <div class="custom-range" id="activityCustom" hidden>
+              <input type="date" id="actFrom" /> <span>to</span> <input type="date" id="actTo" />
+            </div>
+            <div class="chart-box h300"><canvas id="chActivity"></canvas></div>
+            <div class="mini-stats" id="activityStats"></div>
+          </div>
+
+          <div class="card glass tilt">
+            <div class="card-head"><h3><i data-lucide="donut"></i> Shipment Status Distribution</h3></div>
+            <div class="donut-wrap">
+              <div class="chart-box h220"><canvas id="chStatusDonut"></canvas></div>
+              <div class="donut-center"><b id="donutTotal">0</b><small>Total</small></div>
+            </div>
+            <div class="legend" id="statusLegend"></div>
+          </div>
+
+          <div class="card glass tilt">
+            <div class="card-head"><h3><i data-lucide="zap"></i> Quick Actions</h3></div>
+            <div class="quick">
+              <button data-qa="search"><i data-lucide="search"></i><div><b>Search MAWB</b><small>Find and track any master airway bill</small></div><i data-lucide="chevron-right"></i></button>
+              <button data-qa="shipments"><i data-lucide="package-search"></i><div><b>View All Shipments</b><small>Full table with filters & status</small></div><i data-lucide="chevron-right"></i></button>
+              <button data-qa="sector"><i data-lucide="map-pinned"></i><div><b>Sector Analysis</b><small>Volume & weight by sector</small></div><i data-lucide="chevron-right"></i></button>
+              <button data-qa="flight"><i data-lucide="plane-takeoff"></i><div><b>Flight Analysis</b><small>Flight-wise MAWB, bags, weight</small></div><i data-lucide="chevron-right"></i></button>
+              <button data-qa="report"><i data-lucide="file-down"></i><div><b>Generate Report</b><small>Excel, CSV & PDF exports</small></div><i data-lucide="chevron-right"></i></button>
+              <button data-qa="refresh"><i data-lucide="refresh-ccw"></i><div><b>Refresh Google Sheet Data</b><small>Pull latest records now</small></div><i data-lucide="chevron-right"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-overview-2">
+          <div class="card glass">
+            <div class="card-head">
+              <h3><i data-lucide="list"></i> Recent Shipments</h3>
+              <button class="link" data-goto="shipments">View all <i data-lucide="arrow-right"></i></button>
+            </div>
+            <div class="table-wrap"><table class="tbl" id="recentTable"></table></div>
+          </div>
+
+          <div class="card glass live-card">
+            <div class="card-head"><h3><i data-lucide="globe-2"></i> Live Tracking / Shipment Overview</h3></div>
+            <div class="globe-box" id="globeBox"><canvas id="globeCanvas"></canvas><div class="globe-label" id="globeLabel"></div></div>
+            <div class="live-info" id="liveInfo"></div>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <div class="card-head"><h3><i data-lucide="brain-circuit"></i> Executive Business Intelligence</h3><small class="muted">Calculated from the filtered sheet records</small></div>
+          <div class="insights" id="insights"></div>
+          <div class="grid g-2">
+            <div><h4 class="sub">Top 5 Sectors (by MAWB)</h4><div class="rank" id="topSectors"></div></div>
+            <div><h4 class="sub">Top 5 Flights (by Weight)</h4><div class="rank" id="topFlights"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                           MAWB TRACKING                              -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-tracking">
+        <div class="card glass track-hero">
+          <h2><i data-lucide="radar"></i> Track a Master Airway Bill</h2>
+          <p class="muted">Exact or partial MAWB number. Results appear instantly as you type.</p>
+          <div class="search big">
+            <i data-lucide="search"></i>
+            <input id="trackSearch" type="text" placeholder="Enter MAWB No." autocomplete="off" spellcheck="false" />
+            <button class="clear" id="trackSearchClear" aria-label="Clear" hidden><i data-lucide="x"></i></button>
+            <div class="suggest" id="trackSuggest" hidden></div>
+          </div>
+        </div>
+        <div id="trackResult"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                           ALL SHIPMENTS                              -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-shipments">
+        <div class="card glass">
+          <div class="card-head">
+            <h3><i data-lucide="package"></i> All Shipments <small class="muted" id="shipCount"></small></h3>
+            <div class="card-tools">
+              <div class="search small"><i data-lucide="search"></i><input id="tblSearch" placeholder="Search any column…" /></div>
+              <select id="tblPageSize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select>
+              <button class="btn btn-ghost" id="tblExport"><i data-lucide="file-spreadsheet"></i> Export Excel</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="tbl sortable" id="shipTable"></table></div>
+          <div class="pager" id="shipPager"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                           SECTOR ANALYSIS                            -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-sector">
+        <div class="card glass">
+          <div class="card-head"><h3><i data-lucide="table-2"></i> Sector Summary</h3><small class="muted">Click a sector to open its shipments</small></div>
+          <div class="table-wrap"><table class="tbl sortable" id="sectorTable"></table></div>
+        </div>
+        <div class="grid g-2">
+          <div class="card glass"><h3 class="ct">A. Sector-wise MAWB</h3><div class="chart-box h300"><canvas id="chSecMawb"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">B. Sector-wise Weight (KG)</h3><div class="chart-box h300"><canvas id="chSecWeight"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">C. Sector-wise Bags</h3><div class="chart-box h300"><canvas id="chSecBags"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">F. Sector Distribution</h3><div class="chart-box h300"><canvas id="chSecDonut"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">D. Sector-wise Weight Trend (Monthly, Top 6)</h3><div class="chart-box h300"><canvas id="chSecWeightTrend"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">E. Sector-wise MAWB Trend (Monthly, Top 6)</h3><div class="chart-box h300"><canvas id="chSecMawbTrend"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">G. Sector Performance Comparison (Top 6, % of max)</h3><div class="chart-box h300"><canvas id="chSecRadar"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">H. Sector-wise Shipment Status</h3><div class="chart-box h300"><canvas id="chSecStatus"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                           FLIGHT ANALYSIS                            -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-flight">
+        <div class="card glass">
+          <div class="card-head">
+            <h3><i data-lucide="plane"></i> Flight Performance</h3>
+            <div class="card-tools">
+              <select id="flightPick"><option value="">All flights</option></select>
+              <select id="flightTopN"><option value="10">Top 10</option><option value="15" selected>Top 15</option><option value="25">Top 25</option></select>
+            </div>
+          </div>
+          <p class="muted small-note">Flight numbers are grouped ignoring spaces/hyphens (e.g. "TG-324" and "TG 324" are one flight). Original values are kept in the sheet.</p>
+          <div class="table-wrap"><table class="tbl sortable" id="flightTable"></table></div>
+        </div>
+        <div class="grid g-2">
+          <div class="card glass"><h3 class="ct">1. Flight-wise MAWB</h3><div class="chart-box h300"><canvas id="chFlMawb"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">2. Flight-wise Weight (KG)</h3><div class="chart-box h300"><canvas id="chFlWeight"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">3. Flight-wise Bags</h3><div class="chart-box h300"><canvas id="chFlBags"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">4. Flight-wise Status Distribution</h3><div class="chart-box h300"><canvas id="chFlStatus"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">5. Flight Departure Trend (daily)</h3><div class="chart-box h300"><canvas id="chFlDep"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">6. Flight Arrival Trend (daily)</h3><div class="chart-box h300"><canvas id="chFlArr"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                           TREND ANALYSIS                             -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-trend">
+        <div class="card glass">
+          <div class="card-head">
+            <h3><i data-lucide="trending-up"></i> Trend Analysis</h3>
+            <div class="card-tools">
+              <div class="seg" id="trendQuick">
+                <button data-q="today">Today</button><button data-q="last7">Last 7 Days</button><button data-q="last30">Last 30 Days</button>
+                <button data-q="thisMonth">This Month</button><button data-q="lastMonth">Last Month</button><button data-q="thisYear">This Year</button><button data-q="all" class="on">All</button>
+              </div>
+            </div>
+          </div>
+          <p class="muted small-note">Quick ranges set the global From/To filters. Use the date pickers above for a custom range.</p>
+          <div class="seg big-seg" id="trendGran">
+            <button data-g="day" class="on">Daily</button><button data-g="week">Weekly</button><button data-g="month">Monthly</button><button data-g="year">Yearly</button>
+          </div>
+          <div class="trend-kpis" id="trendKpis"></div>
+        </div>
+        <div class="grid g-2">
+          <div class="card glass"><h3 class="ct" id="tTitle1">MAWB Count</h3><div class="chart-box h300"><canvas id="chTrMawb"></canvas></div></div>
+          <div class="card glass"><h3 class="ct" id="tTitle2">Final Bags</h3><div class="chart-box h300"><canvas id="chTrBags"></canvas></div></div>
+          <div class="card glass"><h3 class="ct" id="tTitle3">Final Weight (KG) — Area</h3><div class="chart-box h300"><canvas id="chTrWeight"></canvas></div></div>
+          <div class="card glass"><h3 class="ct" id="tTitle4">Shipment Status by Period — Stacked</h3><div class="chart-box h300"><canvas id="chTrStatus"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">Monthly Comparison (MAWB by month, per year)</h3><div class="chart-box h300"><canvas id="chTrMonthCmp"></canvas></div></div>
+          <div class="card glass"><h3 class="ct" id="tTitle6">Growth % vs previous period (MAWB)</h3><div class="chart-box h300"><canvas id="chTrGrowth"></canvas></div></div>
+        </div>
+        <div class="card glass">
+          <div class="card-head"><h3><i data-lucide="calendar-range"></i> Monthly Performance & Month-over-Month Growth</h3></div>
+          <div class="table-wrap"><table class="tbl" id="monthTable"></table></div>
+        </div>
+        <div class="card glass">
+          <div class="card-head"><h3><i data-lucide="calendar"></i> Yearly Sector Performance</h3></div>
+          <div class="table-wrap"><table class="tbl" id="yearSectorTable"></table></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                           STATUS ANALYSIS                            -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-status">
+        <div class="status-cards" id="statusCards"></div>
+        <div class="grid g-2">
+          <div class="card glass"><h3 class="ct">Status Distribution</h3><div class="chart-box h300"><canvas id="chStDonut"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">Status-wise Weight (KG)</h3><div class="chart-box h300"><canvas id="chStWeight"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">Status-wise MAWB</h3><div class="chart-box h300"><canvas id="chStMawb"></canvas></div></div>
+          <div class="card glass"><h3 class="ct">Status Trend (monthly, by booking Date)</h3><div class="chart-box h300"><canvas id="chStTrend"></canvas></div></div>
+        </div>
+        <div class="card glass"><h3 class="ct">Sector-wise Status — Stacked</h3><div class="chart-box h360"><canvas id="chStSector"></canvas></div></div>
+        <div class="card glass">
+          <div class="card-head"><h3><i data-lucide="info"></i> How status text is bucketed</h3></div>
+          <p class="muted small-note">The sheet's Status column is free text (e.g. "Delivered on 12 Nov", "Booked - 1 Dec 2026"). The original text is never changed; for counting it is grouped into buckets below. Blank or unclear statuses are never counted as Delivered.</p>
+          <div class="table-wrap"><table class="tbl" id="statusMapTable"></table></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                               REPORTS                                -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-reports">
+        <div class="card glass">
+          <div class="card-head"><h3><i data-lucide="file-bar-chart"></i> Reports & Export</h3><small class="muted" id="reportScope"></small></div>
+          <div class="reports" id="reportList"></div>
+        </div>
+        <div class="card glass">
+          <div class="card-head"><h3 id="reportPreviewTitle"><i data-lucide="eye"></i> Preview</h3></div>
+          <div class="table-wrap"><table class="tbl" id="reportPreview"></table></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                               ALERTS                                 -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-alerts">
+        <div class="card glass">
+          <div class="card-head">
+            <h3><i data-lucide="clock-alert"></i> Delayed Shipment Monitoring</h3>
+            <div class="seg" id="delayTabs"><button data-d="all" class="on">All</button><button data-d="confirmed">Confirmed</button><button data-d="estimated">Estimated</button></div>
+          </div>
+          <p class="muted small-note"><b class="tag tag-red">Confirmed</b> = status/remarks explicitly mention an operational problem (offloaded, delayed, cancelled…). <b class="tag tag-amber">Estimated</b> = Flight Arrival Date has passed but status is not Arrived/Delivered — a <i>potential</i> delay that needs checking.</p>
+          <div class="table-wrap"><table class="tbl" id="delayTable"></table></div>
+        </div>
+        <div class="grid g-2">
+          <div class="card glass">
+            <div class="card-head"><h3><i data-lucide="copy"></i> Duplicate MAWB Numbers</h3></div>
+            <div class="table-wrap"><table class="tbl" id="dupTable"></table></div>
+          </div>
+          <div class="card glass">
+            <div class="card-head"><h3><i data-lucide="shield-alert"></i> Data Quality Checks</h3></div>
+            <div class="table-wrap"><table class="tbl" id="issueTable"></table></div>
+          </div>
+        </div>
+        <div class="card glass">
+          <div class="card-head"><h3><i data-lucide="history"></i> Sync Change Log (this browser)</h3></div>
+          <div id="changeLog" class="changelog"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!--                              SETTINGS                                -->
+      <!-- =================================================================== -->
+      <section class="page" id="page-settings">
+        <div class="grid g-2">
+          <div class="card glass">
+            <div class="card-head"><h3><i data-lucide="plug"></i> Google Sheets Connection</h3></div>
+            <div class="form">
+              <label>Apps Script Web App URL</label>
+              <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/……/exec" />
+              <div class="row">
+                <button class="btn btn-primary" id="saveApiUrl"><i data-lucide="save"></i> Save & Connect</button>
+                <button class="btn btn-ghost" id="testApi"><i data-lucide="wifi"></i> Test Connection</button>
+              </div>
+              <p class="muted small-note" id="apiTestMsg"></p>
+              <hr />
+              <label>Auto refresh</label>
+              <div class="row">
+                <label class="switch"><input type="checkbox" id="autoRefreshOn" checked /><span></span></label>
+                <span>every <b id="autoRefreshMin">5</b> minutes</span>
+              </div>
+              <label>Data source in use</label>
+              <p id="sourceInfo" class="muted">—</p>
+              <div class="row">
+                <label class="btn btn-ghost"><i data-lucide="file-spreadsheet"></i> Load Excel / CSV file (offline view)<input type="file" accept=".xlsx,.xls,.csv" class="file-input" data-role="fileLoad" hidden /></label>
+                <button class="btn btn-ghost" id="clearCache"><i data-lucide="trash-2"></i> Clear cached data</button>
+              </div>
+            </div>
+          </div>
+          <div class="card glass">
+            <div class="card-head"><h3><i data-lucide="columns-3"></i> Column Mapping (auto-detected)</h3></div>
+            <div class="table-wrap"><table class="tbl" id="mapTable"></table></div>
+            <div class="card-head" style="margin-top:14px"><h3><i data-lucide="users"></i> Roles</h3></div>
+            <ul class="roles">
+              <li><b class="tag tag-blue">Admin</b> Full access, status updates, audit log</li>
+              <li><b class="tag tag-purple">Manager</b> Dashboards, reports and status updates</li>
+              <li><b class="tag tag-gray">Viewer</b> Read-only</li>
+            </ul>
+            <p class="muted small-note">Users are managed in the <code>Dashboard_Users</code> tab of the Google Sheet.</p>
+          </div>
+        </div>
+        <div class="card glass" id="auditCard">
+          <div class="card-head"><h3><i data-lucide="scroll-text"></i> Status Audit Log</h3><button class="btn btn-ghost" id="loadAudit"><i data-lucide="download-cloud"></i> Load</button></div>
+          <div class="table-wrap"><table class="tbl" id="auditTable"></table></div>
+        </div>
+      </section>
+
+      <footer class="foot">© <span id="yr"></span> SKYNET EXPRESS INDIA PVT. LTD. · Flight & MAWB Tracking Analytics · Data source: Google Sheets</footer>
+    </main>
+  </div>
+
+  <!-- ===== LOGIN MODAL ===== -->
+  <div class="modal" id="loginModal" hidden>
+    <div class="modal-card glass">
+      <button class="icon-btn modal-x" data-close aria-label="Close"><i data-lucide="x"></i></button>
+      <div class="brand-logo lg"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="#38bdf8" stroke-width="3"/><path d="M10 27 L38 16 L30 34 L25 28 Z" fill="#38bdf8"/></svg></div>
+      <h2>Sign in</h2>
+      <p class="muted">SKYNET Flight & MAWB Dashboard</p>
+      <form id="loginForm" autocomplete="on">
+        <label>Username / Email</label>
+        <input id="loginUser" name="username" autocomplete="username" required />
+        <label>Password</label>
+        <input id="loginPass" name="password" type="password" autocomplete="current-password" required />
+        <p class="err" id="loginErr"></p>
+        <button class="btn btn-primary wide" type="submit"><i data-lucide="log-in"></i> Sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+  <!-- ===== Libraries ===== -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- ===== App ===== -->
+  <script src="config.js"></script>
+  <script src="sheets-api.js"></script>
+  <script src="three-scene.js"></script>
+  <script src="charts.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
