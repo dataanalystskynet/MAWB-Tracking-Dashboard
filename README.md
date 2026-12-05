@@ -139,3 +139,11 @@ Clicking a KPI, chart bar, sector or flight drills down to its shipments. `Ctrl+
 - **Themes** (palette button in top bar): Baby Pink, Peacock Blue, Black & Orange, SKYNET Red (default), Purple Aurora, Classic Navy — `themes.css` + `themes.js`.
 - Old files backed up in `_backup_before_v2/`.
 - **Apps Script users:** paste the new `backend/Code.gs` into the script editor and Deploy → Manage deployments → Edit → New version.
+
+## Live updates (real-time)
+- Any change in the Google Sheet appears on the dashboard within ~5 seconds — no manual refresh.
+- Apps Script mode: the dashboard checks a tiny change stamp (`{action:"version"}`) every 5 sec and re-loads data only when something changed; a safety re-load runs every 60 sec. Edit/change triggers bump the stamp.
+- **One-time step:** in the Apps Script editor run `installLiveTriggers()` (or Sheet menu → SKYNET Dashboard → 3. Enable live updates) and deploy a **new version** of the web app.
+- Public read-only mode (no Apps Script URL): the sheet is re-read every 15 sec.
+- Timings are in `config.js` → `LIVE_POLL_SECONDS`, `PUBLIC_POLL_SECONDS`, `FULL_RESYNC_SECONDS`. Toggle in Settings → Auto-update.
+
