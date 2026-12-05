@@ -1147,7 +1147,7 @@
     $('#apiUrlInput').value = API.apiUrl();
     $('#autoRefreshMin').textContent = refreshSec();
     $('#autoRefreshOn').checked = S.autoOn;
-    $('#sourceInfo').innerHTML = S.source ? ({ 'apps-script': 'Live — Google Apps Script backend', public: 'Live — public read-only (gviz)', file: 'Local file (not live)', cache: 'Cached copy (offline)' }[S.source] + (S.ds && S.ds.meta.sheetName ? ' · sheet "' + esc(S.ds.meta.sheetName) + '"' : '') + ' · ' + nf(S.records.length) + ' records') : 'Not connected';
+    $('#sourceInfo').innerHTML = S.source ? ({ 'apps-script': 'Live — Google Sheets · signed in (Apps Script for status updates)', public: 'Live — Google Sheets (read-only)', file: 'Local file (not live)', cache: 'Cached copy (offline)' }[S.source] + (S.ds && S.ds.meta.sheetName ? ' · sheet "' + esc(S.ds.meta.sheetName) + '"' : '') + ' · ' + nf(S.records.length) + ' records') : 'Not connected';
     const labels = { date: 'Full Date', sector: 'Sector', flight: 'Flight', mawb: 'MAWB No.', bags: 'Final Bags', weight: 'Final Weight', departure: 'Departure Date', depTime: 'Departure Time', arrival: 'Arrival Date', arrTime: 'Arrival Time', status: 'Status', remarks: 'Remarks' };
     $('#mapTable').innerHTML = '<thead><tr><th>Dashboard field</th><th>Sheet column</th></tr></thead><tbody>' + Object.keys(labels).map((k) => {
       const idx = S.ds ? S.ds.map[k] : null;

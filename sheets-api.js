@@ -437,6 +437,20 @@
   /*  Public API                                                         */
   /* ------------------------------------------------------------------ */
   async function fetchLive() {
+    // Fast path (~1 s): read the shared sheet straight from Google's CSV export.
+    // Apps Script (~5 s per read) is then only used for login, status updates,
+    // history and audit — or for reading if the sheet is ever made private.
+    if (CFG.FAST_PUBLIC_READ !== false && CFG.ALLOW_PUBLIC_CSV_FALLBACK) {
+      try {
+        const g = await publicCsv();
+        if (apiUrl()) {
+          const signedIn = !!currentUser();
+          g.needLogin = !signedIn;
+          if (signedIn) g.source = 'apps-script';
+        }
+        return g;
+      } catch (e) { console.warn('[fast read] ', e.message, '→ using backend'); }
+    }
     if (apiUrl()) {
       let d;
       try { d = await call('data'); }

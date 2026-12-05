@@ -20,6 +20,9 @@ window.APP_CONFIG = {
      "Anyone with the link – Viewer". Used automatically when APPS_SCRIPT_URL
      is empty. Status updates / login / audit still need the Apps Script URL. */
   ALLOW_PUBLIC_CSV_FALLBACK: true,
+  /* Read data from the sheet's CSV export (~1 s) even when signed in; Apps Script is used
+     for login / status updates. Set false to always read through Apps Script. */
+  FAST_PUBLIC_READ: true,
   // Columns read in public mode. The sheet has ~120 empty columns after J; limiting
   // the range keeps the download small. Widen it if you add columns beyond Z.
   PUBLIC_READ_RANGE: 'A:L',   // new format: Full Date … Remarks (12 columns)
