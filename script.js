@@ -1099,7 +1099,7 @@
     icons();
   }
   function fileStamp() { return D.fmtDate(new Date()); }
-  function exportReport(k, fmt) {
+  async function exportReport(k, fmt) {
     const R = REPORTS[k], data = R.f();
     const name = 'SKYNET_' + R.t.replace(/[^A-Za-z0-9]+/g, '_') + '_' + fileStamp();
     const filterNote = (() => { const f = S.filters, p = []; if (f.from || f.to) p.push('Date ' + (f.from ? fd(f.from) : '…') + ' to ' + (f.to ? fd(f.to) : '…')); if (f.sector) p.push('Sector ' + f.sector); if (f.flight) p.push('Flight ' + f.flight); if (f.status) p.push('Status ' + f.status); if (f.mawb) p.push('MAWB ' + f.mawb); return p.length ? 'Filters: ' + p.join(', ') : 'Filters: none'; })();
@@ -1108,13 +1108,13 @@
       const csv = [data.cols].concat(data.rows).map((r) => r.map(q).join(',')).join('\r\n');
       download(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), name + '.csv');
     } else if (fmt === 'xlsx') {
-      if (!window.XLSX) return toast('Excel library not loaded (check internet).', 'err');
+      try { await API.loadLib('xlsx'); } catch (e) { return toast('Excel library could not load (check internet).', 'err'); }
       const ws = XLSX.utils.aoa_to_sheet([[CFG.COMPANY + ' — ' + R.t], ['Generated ' + D.fmtDateTime(new Date()) + ' · ' + filterNote], []].concat([data.cols], data.rows));
       ws['!cols'] = data.cols.map((c) => ({ wch: Math.max(12, String(c).length + 2) }));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, R.t.slice(0, 30));
       XLSX.writeFile(wb, name + '.xlsx');
     } else if (fmt === 'pdf') {
-      if (!window.jspdf) return toast('PDF library not loaded (check internet).', 'err');
+      try { await API.loadLib('pdf'); } catch (e) { return toast('PDF library could not load (check internet).', 'err'); }
       const doc = new window.jspdf.jsPDF({ orientation: data.cols.length > 7 ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
       doc.setFillColor(11, 20, 48); doc.rect(0, 0, doc.internal.pageSize.getWidth(), 64, 'F');
       doc.setTextColor(255, 255, 255); doc.setFontSize(15); doc.text(CFG.COMPANY, 32, 28);
@@ -1129,8 +1129,8 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
-  function exportShipTable() {
-    if (!window.XLSX) return toast('Excel library not loaded (check internet).', 'err');
+  async function exportShipTable() {
+    try { await API.loadLib('xlsx'); } catch (e) { return toast('Excel library could not load (check internet).', 'err'); }
     const rows = shipRows();
     const aoa = [['Date', 'MAWB No.', 'Sector', 'Flight', 'Final Bags', 'Final Weight', 'Flight Departure Date', 'Flight Arrival Date', 'Status', 'Remarks']].concat(
       rows.map((r) => [fd(r.date), r.mawb, r.sector, r.flight, r.bags, r.weight, r.departure ? fdt(r.departure, r.depHasTime) : r.departureRaw, r.arrival ? fdt(r.arrival, r.arrHasTime) : r.arrivalRaw, r.statusRaw, r.remarks]));

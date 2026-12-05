@@ -199,6 +199,8 @@
     return null;
   }
 
+  const STAGE_RE = /off ?-?load|cancel|deliver|arriv|transit|tranship|depart|airborne|manifest|book|pending|hold|delay/i;
+
   function flightKey(f) { return String(f || '').toUpperCase().replace(/[\s\-.]/g, ''); }
 
   function simpleHash(str) {
@@ -242,7 +244,12 @@
       const remarksRaw = String(get('remarks') == null ? '' : get('remarks')).trim();
       // New sheet format: Status is often blank and the progress is written in Remarks
       // ("BOOKED - 29 NOV", "Manifested - 1 DEC", "Offloaded"). Use Remarks when Status is blank.
-      const statusText = statusRaw || remarksRaw;
+      // Entry Form writes a generic Status ("Accepted") and the real stage in Remarks
+      // ("Booked - 6 dec", "Offloaded", "Manifested - 1 DEC") → use Remarks for the bucket.
+      const genericStatus = /^(accepted?|received|rcvd|n\/?a|na|-+|—)$/i.test(statusRaw);
+      const remarksStage = remarksRaw && STAGE_RE.test(remarksRaw);
+      const useRemarks = !statusRaw || (genericStatus && remarksStage);
+      const statusText = useRemarks ? (remarksRaw || statusRaw) : statusRaw;
       const sectorN = normSector(get('sector'));
       const rec = {
         _row: r.row,
@@ -260,7 +267,7 @@
         weight: weight.n, weightOk: weight.ok,
         departure: dep, departureRaw: get('departure'), depHasTime: !!(dep && depT),
         arrival: arr, arrivalRaw: get('arrival'), arrHasTime: !!(arr && arrT),
-        statusRaw, statusText, statusFromRemarks: !statusRaw && !!remarksRaw, status: normStatus(statusText),
+        statusRaw, statusText, statusFromRemarks: useRemarks && !!remarksRaw, status: normStatus(statusText),
         remarks: remarksRaw
       };
       rec.transitHrs = (rec.depHasTime && rec.arrHasTime && arr > dep) ? (arr - dep) / 36e5 : null;
@@ -344,6 +351,59 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /*  Transport: public CSV export (read-only). Returns every cell exactly */
+  /*  as shown in the sheet — unlike gviz, which blanks cells whose type   */
+  /*  differs from the column's majority type (e.g. text dates "01-Dec-26" */
+  /*  typed by the Entry Form next to real date cells).                    */
+  /* ------------------------------------------------------------------ */
+  function parseCSV(text) {
+    const out = []; let row = [], f = '', q = false, i = 0;
+    const n = text.length;
+    while (i < n) {
+      const ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; }
+        f += ch; i++; continue;
+      }
+      if (ch === '"') { q = true; i++; continue; }
+      if (ch === ',') { row.push(f); f = ''; i++; continue; }
+      if (ch === '\r') { i++; continue; }
+      if (ch === '\n') { row.push(f); out.push(row); row = []; f = ''; i++; continue; }
+      f += ch; i++;
+    }
+    if (f !== '' || row.length) { row.push(f); out.push(row); }
+    return out;
+  }
+  async function publicCsv() {
+    const url = 'https://docs.google.com/spreadsheets/d/' + CFG.SPREADSHEET_ID + '/export?format=csv&gid=' + CFG.SHEET_GID + '&_=' + Date.now();
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 20000);
+    let res;
+    try { res = await fetch(url, { cache: 'no-store', signal: ctrl.signal }); }
+    finally { clearTimeout(t); }
+    if (!res.ok) throw Object.assign(new Error('CSV export HTTP ' + res.status), { code: 'PRIVATE' });
+    const text = await res.text();
+    if (/^\s*<(!doctype|html)/i.test(text)) throw Object.assign(new Error('Sheet is private (sign-in page returned).'), { code: 'PRIVATE' });
+    const aoa = parseCSV(text);
+    const hi = aoa.findIndex((r) => r.some((c) => /mawb/i.test(c)));
+    if (hi < 0) throw Object.assign(new Error('No "MAWB No." header in the sheet.'), { code: 'GVIZ' });
+    // trim trailing empty columns (the sheet has many blank columns)
+    let width = 0; aoa.forEach((r) => { for (let c = r.length - 1; c >= width; c--) if (r[c] !== '') { width = c + 1; break; } });
+    const headers = aoa[hi].slice(0, width).map((h) => String(h).trim());
+    const rows = [];
+    for (let r = hi + 1; r < aoa.length; r++) {
+      const cells = aoa[r].slice(0, width);
+      while (cells.length < width) cells.push('');
+      if (cells.some((v) => String(v).trim() !== '')) rows.push({ row: r + 1, cells });
+    }
+    return { headers, rows, source: 'public' };
+  }
+  async function publicRead() {
+    try { return await publicCsv(); }
+    catch (e) { console.warn('[csv export] falling back to gviz:', e.message); return gviz(); }
+  }
+
+  /* ------------------------------------------------------------------ */
   /*  Transport: public gviz (JSONP, no CORS issues). Read-only.         */
   /* ------------------------------------------------------------------ */
   function gviz() {
@@ -384,7 +444,7 @@
         // Not signed in yet: keep the dashboard LIVE by reading the sheet directly
         // (read-only). Signing in switches to the Apps Script backend (status updates).
         if (e.code === 'AUTH_REQUIRED' && CFG.ALLOW_PUBLIC_CSV_FALLBACK) {
-          const g = await gviz();
+          const g = await publicRead();
           g.needLogin = true;
           return g;
         }
@@ -394,7 +454,7 @@
       if (d.user) LS.set(USER_KEY, d.user);
       return { headers: d.headers, rows: d.rows, source: 'apps-script', sheetName: d.sheetName, timezone: d.timezone, user: d.user };
     }
-    if (CFG.ALLOW_PUBLIC_CSV_FALLBACK) return gviz();
+    if (CFG.ALLOW_PUBLIC_CSV_FALLBACK) return publicRead();
     throw Object.assign(new Error('Apps Script URL not configured'), { code: 'NO_URL' });
   }
 
@@ -404,9 +464,25 @@
   function loadCache() { return LS.get(CACHE_KEY, null); }
   function clearCache() { LS.del(CACHE_KEY); }
 
+  /** Load a CDN library only when it is first needed (keeps first page load fast). */
+  const LIBS = {
+    xlsx: ['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'],
+    pdf: ['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js']
+  };
+  const libPromises = {};
+  function loadScript(src) {
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+  }
+  function loadLib(name) {
+    if (name === 'xlsx' && window.XLSX) return Promise.resolve();
+    if (name === 'pdf' && window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable) return Promise.resolve();
+    if (!libPromises[name]) libPromises[name] = LIBS[name].reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve()).catch((e) => { delete libPromises[name]; throw e; });
+    return libPromises[name];
+  }
+
   /** Local Excel/CSV file (SheetJS). Serial dates are kept as numbers -> no TZ shift. */
   async function readFile(file) {
-    if (!window.XLSX) throw new Error('SheetJS not loaded.');
+    await loadLib('xlsx');
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf, { type: 'array', cellDates: false });
     const ws = wb.Sheets[wb.SheetNames[0]];
@@ -442,7 +518,7 @@
   window.SheetsAPI = {
     fetchLive, buildDataset, diff, saveCache, loadCache, clearCache, readFile,
     login, logout, currentUser, updateStatus, history, audit, ping,
-    apiUrl, setApiUrl, call
+    apiUrl, setApiUrl, call, loadLib, parseCSV
   };
   window.DateUtil = { parseDate, parseTime, fmtTime, fmtDate, fmtDateTime, dayKey, startOfDay, MON, normStatus, statusEventDate, normSector };
 })();
