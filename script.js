@@ -171,7 +171,7 @@
   function setConn(state, text) {
     const dot = $('#connDot');
     dot.className = 'dot ' + ({ ok: 'ok', sync: 'sync', off: 'off', fail: 'fail' }[state] || '');
-    $('#connText').textContent = text || ({ ok: 'Connected', sync: 'Syncing…', off: 'Offline', fail: 'Sync Failed' }[state]);
+    $('#connText').textContent = text || ({ ok: S.autoOn && S.source !== 'file' ? 'Live · Auto-update' : 'Connected', sync: 'Syncing…', off: 'Offline', fail: 'Sync Failed' }[state]);
     const src = { 'apps-script': 'Google Sheets · Apps Script', public: 'Google Sheets · public read-only', file: 'Local file (not live)', cache: 'Cached data' }[S.source] || 'Google Sheets';
     $('#connSource').textContent = src;
     $('#refreshBtn').classList.toggle('spinning', state === 'sync');
@@ -208,7 +208,8 @@
   async function sync(manual) {
     if (S.syncing) return;
     S.syncing = true;
-    setConn('sync');
+    // background refresh every few seconds: don't flash "Syncing…" each time
+    if (manual || !S.lastSynced || S.source === 'cache') setConn('sync');
     try {
       const raw = await API.fetchLive();
       if (raw.user) { S.user = API.currentUser() || raw.user; renderUser(); }
@@ -1160,7 +1161,7 @@
   /* ---------- Real-time sync ---------- */
   function refreshSec() {
     const s = Number(CFG.AUTO_REFRESH_SECONDS) || (Number(CFG.AUTO_REFRESH_MINUTES) || 0.5) * 60;
-    return Math.max(15, Math.round(s));
+    return Math.max(5, Math.round(s));
   }
   function liveTick() {
     const el = $('#liveAgo'); if (!el) return;
