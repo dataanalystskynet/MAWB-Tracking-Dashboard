@@ -35,6 +35,8 @@ var CONFIG = {
 function doGet(e) {
   // GET kept only for a health check in the browser address bar.
   var p = (e && e.parameter) || {};
+  // MAWB-Tracking entry form (FormEntry.gs) uses GET for its read actions
+  if (/^(bootstrap|check|latest|stats|history)$/i.test(String(p.action || '')) && typeof feDoGet === 'function') return feDoGet(e);
   if (p.action === 'ping' || !p.action) return json_({ ok: true, service: 'SKYNET MAWB API', time: new Date().toISOString() });
   return json_({ ok: false, error: 'Use POST for API calls.' });
 }
@@ -46,6 +48,8 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, error: 'Invalid JSON body.' });
   }
+  // MAWB-Tracking entry form (FormEntry.gs): new MAWB submit + duplicate check
+  if ((req.action === 'submit' || req.action === 'check') && typeof feDoPost === 'function') return feDoPost(e);
   try {
     switch (req.action) {
       case 'ping':         return json_({ ok: true, time: new Date().toISOString(), publicRead: CONFIG.PUBLIC_READ });
