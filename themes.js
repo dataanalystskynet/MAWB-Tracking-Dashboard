@@ -5,7 +5,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const KEY = 'skynet_mawb_theme';
+  const KEY = 'skynet_mawb_theme_v2';   // v2: everyone starts on Classic Navy once, then their own choice is kept
   const THEMES = [
     { id: 'light',       name: 'Soft Light',       g: ['#eef2f7', '#c7d2fe', '#4f46e5'], bg: ['#eef2f7', '#e6ecf5'], three: ['#6366f1', '#3b82f6', '#06b6d4', '#a5b4fc'] },
     { id: 'midnight',    name: 'Midnight Emerald', g: ['#030405', '#10b981', '#22d3ee'], bg: ['#030405', '#07110e'], three: ['#10b981', '#22d3ee', '#34d399', '#2dd4bf'] },
@@ -15,9 +15,9 @@
     { id: 'classic',     name: 'Classic Navy',   g: ['#2563eb', '#3b82f6', '#06b6d4'], bg: ['#070d1f', '#142a66'], three: ['#38bdf8', '#6366f1', '#22d3ee', '#a855f7'] }
   ];
   const OLD = { pink: 'light', peacock: 'midnight' };   // old saved choices → new themes
-  const byId = (id) => THEMES.find((t) => t.id === (OLD[id] || id)) || THEMES[1];
+  const byId = (id) => THEMES.find((t) => t.id === (OLD[id] || id)) || THEMES[5];
 
-  function current() { try { return localStorage.getItem(KEY) || 'skynet'; } catch (e) { return 'skynet'; } }
+  function current() { try { return localStorage.getItem(KEY) || 'classic'; } catch (e) { return 'classic'; } }   // default: Classic Navy
 
   function apply(id, animate) {
     const t = byId(id);
