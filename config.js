@@ -35,9 +35,11 @@ window.APP_CONFIG = {
   DATE_ORDER: 'DMY',          // how to read ambiguous text dates like 03/04/2026 (India = DMY)
   // Values written to the sheet's Status column (sheet uses UPPER CASE, e.g. ARRIVED).
   // Order = order shown in the status dropdown.
-  STATUSES: ['DEPARTED', 'ARRIVED', 'DELIVERED', 'PENDING', 'OFF LOAD', 'MANIFEST', 'TRANSIT'],
+  // Same list as the MAWB-Tracking entry form (Accepted added so both apps match)
+  STATUSES: ['ACCEPTED', 'DEPARTED', 'ARRIVED', 'DELIVERED', 'PENDING', 'OFF LOAD', 'MANIFEST', 'TRANSIT'],
   // Dropdown labels (same order as STATUSES) → bucket used for colour / counting
   STATUS_OPTIONS: [
+    { value: 'ACCEPTED', label: 'Accepted', bucket: 'Manifest', color: '#2563eb' },
     { value: 'DEPARTED', label: 'Departed', bucket: 'Departed' },
     { value: 'ARRIVED',  label: 'Arrived',  bucket: 'Arrived' },
     { value: 'DELIVERED', label: 'Delivered', bucket: 'Delivered' },

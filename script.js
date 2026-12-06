@@ -88,8 +88,8 @@
   /*  Status dropdown menu (coloured dot + label, like the design)       */
   /* ------------------------------------------------------------------ */
   const ST_OPTS = (CFG.STATUS_OPTIONS || CFG.STATUSES.map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase(), bucket: D.normStatus(v) })))
-    .map((o) => ({ ...o, color: SC[o.bucket] || '#94a3b8' }));
-  const FILTER_STATUSES = ST_OPTS.map((o) => o.bucket);   // same list & order as the menu
+    .map((o) => ({ ...o, color: o.color || SC[o.bucket] || '#94a3b8' }));
+  const FILTER_STATUSES = [...new Set(ST_OPTS.map((o) => o.bucket))];   // same list & order as the menu
   let stMenu = null, stMenuAnchor = null;
   function closeStatusMenu() {
     if (!stMenu) return;
@@ -145,6 +145,9 @@
   function animateValue(el, to, dec) {
     const from = Number(el.dataset.v || 0);
     el.dataset.v = to;
+    if (from === to) { el.textContent = nf(to, dec); return; }
+    // fallback: if animation frames are paused (background tab / busy GPU) still land on the real value
+    setTimeout(() => { if (Number(el.dataset.v) === to) el.textContent = nf(to, dec); }, 1000);
     const t0 = performance.now(), dur = 900;
     const step = (t) => {
       const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
@@ -213,8 +216,9 @@
     try {
       const raw = await API.fetchLive();
       if (raw.user) { S.user = API.currentUser() || raw.user; renderUser(); }
-      API.saveCache(raw);
+      const prevVer = S.ds ? S.ds.records.map((r) => r._ver).join('|') : null;
       applyRaw(raw, raw.source);
+      if (S.ds.records.map((r) => r._ver).join('|') !== prevVer) API.saveCache(raw);   // write the offline copy only when data changed
       setConn('ok');
       if (raw.source === 'public' && S.publicNoted && $('#banner').innerHTML.indexOf('cached') >= 0) banner(null);
       liveTick();

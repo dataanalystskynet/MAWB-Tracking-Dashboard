@@ -376,13 +376,22 @@
   }
   async function publicCsv() {
     const url = 'https://docs.google.com/spreadsheets/d/' + CFG.SPREADSHEET_ID + '/export?format=csv&gid=' + CFG.SHEET_GID + '&_=' + Date.now();
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 20000);
-    let res;
-    try { res = await fetch(url, { cache: 'no-store', signal: ctrl.signal }); }
-    finally { clearTimeout(t); }
-    if (!res.ok) throw Object.assign(new Error('CSV export HTTP ' + res.status), { code: 'PRIVATE' });
-    const text = await res.text();
+    let text = null;
+    // first load: use the request index.html already started (saves ~1 s)
+    const pre = window.__sheetPrefetch;
+    if (pre && CFG.SPREADSHEET_ID === '1rWzSKMDgVVw5oTzHWPXJI4Kz6vioGanmeN8BsFfCuyo' && String(CFG.SHEET_GID) === '1591422968') {
+      window.__sheetPrefetch = null;
+      if (Date.now() - pre.at < 15000) text = await pre.p;
+    }
+    if (text == null) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 20000);
+      let res;
+      try { res = await fetch(url, { cache: 'no-store', signal: ctrl.signal }); }
+      finally { clearTimeout(t); }
+      if (!res.ok) throw Object.assign(new Error('CSV export HTTP ' + res.status), { code: 'PRIVATE' });
+      text = await res.text();
+    }
     if (/^\s*<(!doctype|html)/i.test(text)) throw Object.assign(new Error('Sheet is private (sign-in page returned).'), { code: 'PRIVATE' });
     const aoa = parseCSV(text);
     const hi = aoa.findIndex((r) => r.some((c) => /mawb/i.test(c)));
