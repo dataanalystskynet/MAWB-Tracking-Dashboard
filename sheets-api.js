@@ -18,7 +18,7 @@
     set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
     del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
   };
-  const CACHE_KEY = 'skynet_mawb_cache_v1';
+  const CACHE_KEY = 'skynet_mawb_cache_v2';
   const URL_KEY = 'skynet_mawb_api_url';
   const TOKEN_KEY = 'skynet_mawb_token';
   const USER_KEY = 'skynet_mawb_user';
@@ -177,7 +177,8 @@
     if (/a+rr?i+v|landed|all bags/.test(s)) return 'Arrived';
     if (/transit|transhipment|tranship/.test(s)) return 'Transit';
     if (/depart|airborne|\bdep\b/.test(s)) return 'Departed';
-    if (/accept|received|rcvd|manifest/.test(s)) return 'Manifest';
+    if (/manifest/.test(s)) return 'Manifest';
+    if (/accept|received|rcvd/.test(s)) return 'Accepted';
     if (/book/.test(s)) return 'Booked';
     if (/pending|track|confirm|awaited|hold/.test(s)) return 'Pending';
     return 'Pending';

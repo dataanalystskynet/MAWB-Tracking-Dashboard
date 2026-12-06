@@ -9,7 +9,7 @@
   const CK = window.ChartKit;
   const SC = CFG.STATUS_COLORS;
   const BUCKETS = CFG.STATUS_BUCKETS;
-  const FLOW = ['Booked', 'Manifest', 'Departed', 'Transit', 'Arrived', 'Delivered'];
+  const FLOW = ['Booked', 'Accepted', 'Manifest', 'Departed', 'Transit', 'Arrived', 'Delivered'];
 
   /* ------------------------------------------------------------------ */
   /*  State                                                              */
@@ -89,7 +89,7 @@
   /* ------------------------------------------------------------------ */
   const ST_OPTS = (CFG.STATUS_OPTIONS || CFG.STATUSES.map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase(), bucket: D.normStatus(v) })))
     .map((o) => ({ ...o, color: o.color || SC[o.bucket] || '#94a3b8' }));
-  const FILTER_STATUSES = [...new Set(ST_OPTS.map((o) => o.bucket))];   // same list & order as the menu
+  const FILTER_STATUSES = [...new Set(ST_OPTS.map((o) => o.bucket))].sort((a, b) => a.localeCompare(b));   // A → Z   // same list & order as the menu
   let stMenu = null, stMenuAnchor = null;
   function closeStatusMenu() {
     if (!stMenu) return;
@@ -217,8 +217,9 @@
       const raw = await API.fetchLive();
       if (raw.user) { S.user = API.currentUser() || raw.user; renderUser(); }
       const prevVer = S.ds ? S.ds.records.map((r) => r._ver).join('|') : null;
+      const snap = { ...raw, rows: raw.rows.map((r) => ({ ...r, cells: r.cells.slice() })) };   // untouched copy (applyRaw normalises cells in place)
       applyRaw(raw, raw.source);
-      if (S.ds.records.map((r) => r._ver).join('|') !== prevVer) API.saveCache(raw);   // write the offline copy only when data changed
+      if (S.ds.records.map((r) => r._ver).join('|') !== prevVer || S.source === 'cache') API.saveCache(snap);   // write the offline copy only when data changed
       setConn('ok');
       if (raw.source === 'public' && S.publicNoted && $('#banner').innerHTML.indexOf('cached') >= 0) banner(null);
       liveTick();
@@ -429,6 +430,7 @@
     { k: 'sectors', label: 'Total Sectors', icon: 'map-pinned', c: '#14b8a6', c2: '#22c55e', go: 'sector' },
     { k: 'transit', label: 'Avg Transit (Hrs)', icon: 'timer', c: '#f43f5e', c2: '#f59e0b', go: 'flight', dec: 1 },
     { k: 'Booked', label: 'Booked', icon: 'notebook-pen', c: SC.Booked, c2: '#94a3b8', status: true },
+    { k: 'Accepted', label: 'Accepted', icon: 'badge-check', c: SC.Accepted, c2: '#60a5fa', status: true },
     { k: 'Manifest', label: 'Manifest', icon: 'clipboard-check', c: SC.Manifest, c2: '#6366f1', status: true },
     { k: 'Departed', label: 'Departed', icon: 'plane-takeoff', c: SC.Departed, c2: '#f97316', status: true },
     { k: 'Transit', label: 'Transit', icon: 'plane', c: SC.Transit, c2: '#818cf8', status: true },
@@ -547,7 +549,7 @@
       }
       return 0.5;
     }
-    if (r.status === 'Manifest') return 0.03;
+    if (r.status === 'Manifest' || r.status === 'Accepted') return 0.03;
     return 0;
   }
 
@@ -593,7 +595,7 @@
       I.topMonth ? card('Highest booking month', I.topMonth.label, nf(I.topMonth.mawb) + ' MAWB · ' + nf(I.topMonth.weight) + ' kg', '#f59e0b') : '',
       card('Average weight per MAWB', nf(a.avgW, 1) + ' kg', 'Avg bags/MAWB: ' + nf(a.avgB, 1), '#22c55e'),
       I.topDel && I.topDel.p > 0 ? card('Highest delivered % (≥5 records)', esc(I.topDel.s), I.topDel.p.toFixed(1) + '% delivered', '#22c55e') : card('Highest delivered %', '—', 'No sector has Delivered status yet', '#22c55e'),
-      card('Shipment status now', nf(a.status.Arrived) + ' Arrived', nf(a.status.Manifest) + ' Manifest · ' + nf(a.status.Departed) + ' Departed · ' + nf(a.status.Transit) + ' Transit · ' + nf(a.status.Delivered) + ' Delivered', '#a855f7'),
+      card('Shipment status now', nf(a.status.Arrived) + ' Arrived', nf(a.status.Accepted) + ' Accepted · ' + nf(a.status.Manifest) + ' Manifest · ' + nf(a.status.Departed) + ' Departed · ' + nf(a.status.Transit) + ' Transit · ' + nf(a.status.Delivered) + ' Delivered', '#a855f7'),
       card('Needs attention', nf(a.status['Off Load'] + a.status.Pending + a.status.Blank) + ' records', nf(a.status['Off Load']) + ' off load · ' + nf(a.status.Pending) + ' pending · ' + nf(a.status.Blank) + ' blank', '#ef4444')
     ].join('');
     const rank = (el, arr, valFn, lblFn, click) => {
@@ -695,13 +697,14 @@
     const idx = FLOW.indexOf(r.status);
     const stepDate = {
       Booked: r.date ? ['Date', r.date] : null,
+      Accepted: r.status === 'Accepted' && r.statusDate ? ['Status text', r.statusDate] : null,
       Manifest: r.status === 'Manifest' && r.statusDate ? ['Status text', r.statusDate] : null,
       Transit: r.status === 'Transit' && r.statusDate ? ['Status text', r.statusDate] : null,
       Departed: r.departure ? ['Flight Departure Date', r.departure] : null,
       Arrived: r.arrival ? ['Flight Arrival Date', r.arrival] : null,
       Delivered: r.status === 'Delivered' && r.statusDate ? ['Status text', r.statusDate] : null
     };
-    const stIcons = { Booked: 'notebook-pen', Manifest: 'clipboard-check', Departed: 'plane-takeoff', Transit: 'plane', Arrived: 'plane-landing', Delivered: 'package-check' };
+    const stIcons = { Booked: 'notebook-pen', Accepted: 'badge-check', Manifest: 'clipboard-check', Departed: 'plane-takeoff', Transit: 'plane', Arrived: 'plane-landing', Delivered: 'package-check' };
     const curIdx = idx >= 0 ? idx : 0;
     const steps = FLOW.map((s, i) => {
       const done = idx >= 0 && i <= idx;
@@ -834,12 +837,12 @@
 
   function renderSector() {
     const secs = sectorStats(S.filtered);
-    const flat = secs.map((x) => ({ ...x, accepted: x.status.Manifest, departed: x.status.Departed + x.status.Transit, arrived: x.status.Arrived, delivered: x.status.Delivered, other: x.status['Off Load'] + x.status.Pending + x.status.Blank + x.status.Booked }));
+    const flat = secs.map((x) => ({ ...x, accepted: x.status.Accepted + x.status.Manifest, departed: x.status.Departed + x.status.Transit, arrived: x.status.Arrived, delivered: x.status.Delivered, other: x.status['Off Load'] + x.status.Pending + x.status.Blank + x.status.Booked }));
     sortableTable('#sectorTable', [
       ['s', 'Sector', '', (r) => '<span class="clickable" data-go="' + esc(r.s) + '">' + esc(r.s) + '</span>'],
       ['mawb', 'Total MAWB', 'num', (r) => nf(r.mawb)], ['bags', 'Final Bags', 'num', (r) => nf(r.bags)], ['weight', 'Final Weight', 'num', (r) => nf(r.weight)],
       ['flights', 'Flights', 'num', (r) => nf(r.flights)], ['avgW', 'Avg Wt / MAWB', 'num', (r) => nf(r.avgW, 1)], ['avgB', 'Avg Bags / MAWB', 'num', (r) => nf(r.avgB, 1)],
-      ['accepted', 'Manifest', 'num', (r) => nf(r.accepted)], ['departed', 'Departed', 'num', (r) => nf(r.departed)], ['arrived', 'Arrived', 'num', (r) => nf(r.arrived)],
+      ['accepted', 'Accepted / Manifest', 'num', (r) => nf(r.accepted)], ['departed', 'Departed', 'num', (r) => nf(r.departed)], ['arrived', 'Arrived', 'num', (r) => nf(r.arrived)],
       ['delivered', 'Delivered', 'num', (r) => nf(r.delivered)], ['other', 'Other', 'num', (r) => nf(r.other)]
     ], flat, { defaultKey: 'mawb', onRow: (s) => setFilter({ sector: s }, 'shipments') });
 
@@ -1059,14 +1062,14 @@
   const REPORTS = {
     daily: { t: 'Daily Shipment Report', i: 'calendar-days', d: 'Per day: MAWB, bags, weight and status counts', f: () => {
       const P = periods(S.filtered, 'day').filter((p) => p.records);
-      return { cols: ['Date', 'MAWB', 'Final Bags', 'Final Weight (KG)', 'Manifest', 'Departed / Transit', 'Arrived', 'Delivered', 'Other'], rows: P.reverse().map((p) => [p.label, p.mawb, p.bags, p.weight, p.status.Manifest, p.status.Departed + p.status.Transit, p.status.Arrived, p.status.Delivered, p.status.Booked + p.status['Off Load'] + p.status.Pending + p.status.Blank]) };
+      return { cols: ['Date', 'MAWB', 'Final Bags', 'Final Weight (KG)', 'Accepted / Manifest', 'Departed / Transit', 'Arrived', 'Delivered', 'Other'], rows: P.reverse().map((p) => [p.label, p.mawb, p.bags, p.weight, p.status.Accepted + p.status.Manifest, p.status.Departed + p.status.Transit, p.status.Arrived, p.status.Delivered, p.status.Booked + p.status['Off Load'] + p.status.Pending + p.status.Blank]) };
     } },
     datewise: { t: 'Date-wise MAWB Report', i: 'list-ordered', d: 'Every MAWB ordered by booking date', f: () => ({
       cols: ['Date', 'MAWB No.', 'Sector', 'Flight', 'Final Bags', 'Final Weight', 'Status'],
       rows: S.filtered.slice().sort(sortByRecent).map((r) => [fd(r.date), r.mawb, r.sector, r.flight, r.bags, r.weight, r.statusRaw]) }) },
     sector: { t: 'Sector-wise Report', i: 'map-pinned', d: 'MAWB, bags, weight, averages & status by sector', f: () => ({
-      cols: ['Sector', 'Total MAWB', 'Final Bags', 'Final Weight', 'Flights', 'Avg Wt/MAWB', 'Avg Bags/MAWB', 'Manifest', 'Departed / Transit', 'Arrived', 'Delivered'],
-      rows: sectorStats(S.filtered).map((s) => [s.s, s.mawb, s.bags, s.weight, s.flights, +s.avgW.toFixed(1), +s.avgB.toFixed(1), s.status.Manifest, s.status.Departed + s.status.Transit, s.status.Arrived, s.status.Delivered]) }) },
+      cols: ['Sector', 'Total MAWB', 'Final Bags', 'Final Weight', 'Flights', 'Avg Wt/MAWB', 'Avg Bags/MAWB', 'Accepted / Manifest', 'Departed / Transit', 'Arrived', 'Delivered'],
+      rows: sectorStats(S.filtered).map((s) => [s.s, s.mawb, s.bags, s.weight, s.flights, +s.avgW.toFixed(1), +s.avgB.toFixed(1), s.status.Accepted + s.status.Manifest, s.status.Departed + s.status.Transit, s.status.Arrived, s.status.Delivered]) }) },
     flight: { t: 'Flight-wise Report', i: 'plane', d: 'MAWB, bags and weight per flight number', f: () => ({
       cols: ['Flight', 'Sectors', 'Total MAWB', 'Final Bags', 'Final Weight', 'Arrived', 'Delivered'],
       rows: flightGroups(S.filtered).map((f) => { const a = agg(f.rows); return [f.label, uniq(f.rows.map((r) => r.sector)).join(', '), a.mawb, a.bags, a.weight, a.status.Arrived, a.status.Delivered]; }).sort((a, b) => b[2] - a[2]) }) },

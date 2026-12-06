@@ -1,5 +1,5 @@
 /* ==========================================================================
-   themes.js — theme switcher (5 gradient themes + Classic Navy)
+   themes.js — theme switcher (Soft Light, Midnight Emerald, Black & Orange, SKYNET Red, Purple Aurora + Classic Navy)
    Saves the choice in this browser, recolours charts + 3D scene,
    and plays a 3D flip when switching.
    ========================================================================== */
@@ -7,14 +7,15 @@
   'use strict';
   const KEY = 'skynet_mawb_theme';
   const THEMES = [
-    { id: 'pink',        name: 'Baby Pink',      g: ['#ec4899', '#f472b6', '#c084fc'], bg: ['#ffe4f0', '#f5d0fe'], three: ['#ec4899', '#f472b6', '#c084fc', '#fb7185'] },
-    { id: 'peacock',     name: 'Peacock Blue',   g: ['#0077b6', '#00b4d8', '#00c9a7'], bg: ['#011c27', '#045b63'], three: ['#00b4d8', '#00c9a7', '#48cae4', '#3a86ff'] },
+    { id: 'light',       name: 'Soft Light',       g: ['#eef2f7', '#c7d2fe', '#4f46e5'], bg: ['#eef2f7', '#e6ecf5'], three: ['#6366f1', '#3b82f6', '#06b6d4', '#a5b4fc'] },
+    { id: 'midnight',    name: 'Midnight Emerald', g: ['#030405', '#10b981', '#22d3ee'], bg: ['#030405', '#07110e'], three: ['#10b981', '#22d3ee', '#34d399', '#2dd4bf'] },
     { id: 'blackorange', name: 'Black & Orange', g: ['#ff3d00', '#ff7a00', '#ffb347'], bg: ['#050505', '#2e1200'], three: ['#ff7a00', '#ff3d00', '#ffb347', '#ffd29d'] },
     { id: 'skynet',      name: 'SKYNET Red',     g: ['#c8102e', '#e32b2b', '#ff6b5a'], bg: ['#15171b', '#34151a'], three: ['#e32b2b', '#ff6b5a', '#9ca3af', '#d1d5db'] },
     { id: 'aurora',      name: 'Purple Aurora',  g: ['#7c3aed', '#c026d3', '#06b6d4'], bg: ['#0e0225', '#2a0b55'], three: ['#8b5cf6', '#ec4899', '#06b6d4', '#c084fc'] },
     { id: 'classic',     name: 'Classic Navy',   g: ['#2563eb', '#3b82f6', '#06b6d4'], bg: ['#070d1f', '#142a66'], three: ['#38bdf8', '#6366f1', '#22d3ee', '#a855f7'] }
   ];
-  const byId = (id) => THEMES.find((t) => t.id === id) || THEMES[1];
+  const OLD = { pink: 'light', peacock: 'midnight' };   // old saved choices → new themes
+  const byId = (id) => THEMES.find((t) => t.id === (OLD[id] || id)) || THEMES[1];
 
   function current() { try { return localStorage.getItem(KEY) || 'skynet'; } catch (e) { return 'skynet'; } }
 

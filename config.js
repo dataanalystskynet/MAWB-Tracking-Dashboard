@@ -36,20 +36,21 @@ window.APP_CONFIG = {
   // Values written to the sheet's Status column (sheet uses UPPER CASE, e.g. ARRIVED).
   // Order = order shown in the status dropdown.
   // Same list as the MAWB-Tracking entry form (Accepted added so both apps match)
-  STATUSES: ['ACCEPTED', 'DEPARTED', 'ARRIVED', 'DELIVERED', 'PENDING', 'OFF LOAD', 'MANIFEST', 'TRANSIT'],
+  STATUSES: ['ACCEPTED', 'ARRIVED', 'DELIVERED', 'DEPARTED', 'MANIFEST', 'OFF LOAD', 'PENDING', 'TRANSIT'],   // A → Z
   // Dropdown labels (same order as STATUSES) → bucket used for colour / counting
-  STATUS_OPTIONS: [
-    { value: 'ACCEPTED', label: 'Accepted', bucket: 'Manifest', color: '#2563eb' },
-    { value: 'DEPARTED', label: 'Departed', bucket: 'Departed' },
+  STATUS_OPTIONS: [   // A → Z, same order as the MAWB-Tracking entry form
+    { value: 'ACCEPTED', label: 'Accepted', bucket: 'Accepted' },
     { value: 'ARRIVED',  label: 'Arrived',  bucket: 'Arrived' },
     { value: 'DELIVERED', label: 'Delivered', bucket: 'Delivered' },
-    { value: 'PENDING',  label: 'Pending',  bucket: 'Pending' },
-    { value: 'OFF LOAD', label: 'Off Load', bucket: 'Off Load' },
+    { value: 'DEPARTED', label: 'Departed', bucket: 'Departed' },
     { value: 'MANIFEST', label: 'Manifest', bucket: 'Manifest' },
+    { value: 'OFF LOAD', label: 'Off Load', bucket: 'Off Load' },
+    { value: 'PENDING',  label: 'Pending',  bucket: 'Pending' },
     { value: 'TRANSIT',  label: 'Transit',  bucket: 'Transit' }
   ],
   STATUS_COLORS: {
     Booked: '#64748b',
+    Accepted: '#2563eb',
     Manifest: '#0891b2',
     Departed: '#f97316',
     Transit: '#4f46e5',
@@ -60,7 +61,7 @@ window.APP_CONFIG = {
     Blank: '#475569'
   },
   // Status buckets (free-text status in the sheet is kept as-is; buckets are for counting)
-  STATUS_BUCKETS: ['Booked', 'Manifest', 'Departed', 'Transit', 'Arrived', 'Delivered', 'Off Load', 'Pending', 'Blank'],
+  STATUS_BUCKETS: ['Booked', 'Accepted', 'Manifest', 'Departed', 'Transit', 'Arrived', 'Delivered', 'Off Load', 'Pending', 'Blank'],
   ORIGIN_AIRPORT: 'DEL',      // used to draw the route on the 3D globe when Sector has only the destination
   // Remarks containing any of these words mark a delay as "Confirmed" (operational)
   CONFIRMED_DELAY_KEYWORDS: ['delay', 'delayed', 'offload', 'offloaded', 'cancel', 'missed', 'held', 'hold', 'short shipped', 'reschedul'],
