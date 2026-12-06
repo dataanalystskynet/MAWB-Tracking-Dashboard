@@ -52,7 +52,7 @@
     C.defaults.elements.line.tension = 0.35;
     C.defaults.elements.point.radius = 0;
     C.defaults.elements.point.hoverRadius = 5;
-    Object.values(registry).forEach((ch) => { try { if (ch && ch.options) { ch.options.color = C.defaults.color; ['x', 'y', 'r'].forEach((k) => { const sc = ch.options.scales && ch.options.scales[k]; if (sc) { sc.ticks = Object.assign(sc.ticks || {}, { color: C.defaults.color }); sc.grid = Object.assign(sc.grid || {}, { color: C.defaults.borderColor }); if (sc.angleLines) sc.angleLines.color = C.defaults.borderColor; if (sc.pointLabels) sc.pointLabels.color = C.defaults.color; } }); if (ch.options.plugins && ch.options.plugins.legend) ch.options.plugins.legend.labels = Object.assign(ch.options.plugins.legend.labels || {}, { color: C.defaults.color }); ch.update('none'); } } catch (e) {} });
+    Object.values(registry).forEach((ch) => { try { if (ch && ch.options) { ch.options.color = C.defaults.color; ['x', 'y', 'r'].forEach((k) => { const sc = ch.options.scales && ch.options.scales[k]; if (sc) { sc.ticks = Object.assign(sc.ticks || {}, { color: C.defaults.color }); sc.grid = Object.assign(sc.grid || {}, { color: C.defaults.borderColor }); if (sc.angleLines) sc.angleLines.color = C.defaults.borderColor; if (sc.pointLabels) sc.pointLabels.color = C.defaults.color; } }); if (ch.options.plugins && ch.options.plugins.legend && ch.options.plugins.legend.labels) ch.options.plugins.legend.labels.color = C.defaults.color; /* set only the colour: copying the labels object breaks doughnut legends */ ch.update('none'); } } catch (e) {} });
   }
 
   const fmtNum = (v) => (typeof v === 'number' ? v.toLocaleString('en-IN', { maximumFractionDigits: 1 }) : v);

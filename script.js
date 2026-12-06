@@ -385,7 +385,7 @@
     const u = S.user;
     $('#userName').textContent = u ? u.name : 'Guest';
     $('#userRole').textContent = u ? u.role : (S.source === 'apps-script' ? 'Viewer' : 'Not signed in');
-    $('#avatar').textContent = u ? (u.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : '?';
+    $('#avatar').textContent = u ? ((u.name || '?').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter((w) => /[A-Za-z0-9\u0900-\u097F]/.test(w)).map((w) => w.replace(/^[^A-Za-z0-9\u0900-\u097F]+/, '')[0]).slice(0, 2).join('').toUpperCase() || '?') : '?';   // "Rinki (Admin)" -> "R"
     $('#loginMenuBtn').hidden = !!u; $('#logoutMenuBtn').hidden = !u;
   }
   function greeting() {
