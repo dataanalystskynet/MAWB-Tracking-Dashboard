@@ -109,7 +109,7 @@ html[data-theme] .suggest button:hover, html[data-theme] .suggest button.hi,
 html[data-theme] .profile-menu button:hover, html[data-theme] .tbl tr:hover td,
 html[data-theme] .legend .li:hover, html[data-theme] .rank .r:hover { background: var(--hover); }
 html[data-theme] select, html[data-theme] input[type=date], html[data-theme] input[type=text],
-html[data-theme] input[type=url], html[data-theme] input[type=password], html[data-theme] .form input,
+html[data-theme] input[type=url], html[data-theme] input[type=password], html[data-theme] .form input, html[data-theme] .modal-card input:not([type=checkbox]):not([type=file]), html[data-theme] .modal-card select,
 html[data-theme] .seg, html[data-theme] .rep .acts button { background-color: var(--input-bg); color-scheme: var(--scheme); color: var(--text); }
 html[data-theme] select option { background: var(--surface); color: var(--text); }
 html[data-theme] .tbl th { background: var(--surface); color: var(--muted2); }

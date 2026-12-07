@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script>
     (function () {
+      // saved login → don't flash the login page while the app starts
+      try { if (sessionStorage.getItem('skynet_mawb_token') || localStorage.getItem('skynet_mawb_token')) document.documentElement.classList.add('has-session'); } catch (e) {}
       try {
         var url = 'https://docs.google.com/spreadsheets/d/1rWzSKMDgVVw5oTzHWPXJI4Kz6vioGanmeN8BsFfCuyo/export?format=csv&gid=1591422968&_=' + Date.now();
         window.__sheetPrefetch = { at: Date.now(), p: fetch(url, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }) };
@@ -19,14 +21,51 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261206g" />
-  <link rel="stylesheet" href="themes.css?v=20261206g" />
+  <link rel="stylesheet" href="style.css?v=20261207a" />
+  <link rel="stylesheet" href="themes.css?v=20261207a" />
   <meta name="theme-color" content="#15171b" />
-  <script src="themes.js?v=20261206g"></script>
+  <script src="themes.js?v=20261207a"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b1226' stroke='%2338bdf8' stroke-width='4'/%3E%3Cpath d='M14 36l36-14-10 22-6-8z' fill='%2338bdf8'/%3E%3C/svg%3E" />
 </head>
 <body>
   <canvas id="bg3d" aria-hidden="true"></canvas>
+
+  <!-- ============================ LOGIN PAGE ============================ -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-side">
+        <img class="auth-logo" src="assets/skynet-logo.png" alt="SKYNET Worldwide Express" />
+        <h1>Flight &amp; MAWB<br />Tracking Dashboard</h1>
+        <p>SKYNET EXPRESS INDIA PVT. LTD.</p>
+        <ul>
+          <li><i data-lucide="radar"></i> Live MAWB &amp; flight status</li>
+          <li><i data-lucide="bar-chart-3"></i> Sector, flight &amp; trend analysis</li>
+          <li><i data-lucide="shield-check"></i> Secure mobile login</li>
+        </ul>
+      </div>
+      <form class="auth-form" id="authForm" autocomplete="on" novalidate>
+        <h2>Sign in</h2>
+        <p class="muted">Login with your registered mobile number</p>
+        <label for="authMobile">Mobile Number</label>
+        <div class="auth-input"><span class="pre">+91</span>
+          <input id="authMobile" name="mobile" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit mobile number" autocomplete="username" required />
+        </div>
+        <label for="authPass">Password</label>
+        <div class="auth-input">
+          <i data-lucide="lock"></i>
+          <input id="authPass" name="password" type="password" placeholder="Password" autocomplete="current-password" required />
+          <button type="button" class="eye" id="authEye" aria-label="Show password"><i data-lucide="eye"></i></button>
+        </div>
+        <label class="remember"><input type="checkbox" id="authRemember" checked /> Keep me signed in on this device</label>
+        <p class="err" id="authErr"></p>
+        <button class="btn btn-primary wide" type="submit" id="authBtn"><i data-lucide="log-in"></i> <span>Sign in</span></button>
+        <p class="auth-help">New user? Your first password is <b>skynet@123</b> — please change it in <b>My Profile</b> after login.<br />
+          Forgot password? Contact <b>Admin – <span class="admin-name">Rinki</span></b> to reset it.</p>
+        <p class="auth-checking" id="authChecking" hidden><span class="spin"></span> Checking your session…</p>
+      </form>
+    </div>
+    <p class="auth-foot">© <span class="yr"></span> SKYNET EXPRESS INDIA PVT. LTD.</p>
+  </div>
 
   <div class="app">
     <!-- ============================ SIDEBAR ============================ -->
@@ -48,7 +87,8 @@
         <a class="nav-item" data-page="status"><i data-lucide="pie-chart"></i><span>Status Analysis</span></a>
         <a class="nav-item" data-page="reports"><i data-lucide="file-bar-chart"></i><span>Reports</span></a>
         <a class="nav-item" data-page="alerts"><i data-lucide="bell-ring"></i><span>Alerts</span><b class="nav-badge" id="navAlertBadge" hidden>0</b></a>
-        <a class="nav-item" data-page="settings"><i data-lucide="settings"></i><span>Settings</span></a>
+        <a class="nav-item admin-only" data-page="users"><i data-lucide="users"></i><span>User Management</span></a>
+        <a class="nav-item admin-only" data-page="settings"><i data-lucide="settings"></i><span>Settings</span></a>
       </nav>
 
       <div class="sidebar-foot">
@@ -84,7 +124,7 @@
             <small class="live-badge" id="liveBadge"><i class="live-dot"></i><span id="liveAgo">connecting…</span></small>
             <b id="lastSynced">—</b>
           </div>
-          <a class="btn btn-entry" id="entryFormBtn" href="https://dataanalystskynet.github.io/MAWB-Tracking/" target="_blank" rel="noopener" title="Open MAWB Entry Form (new tab)"><i data-lucide="file-plus-2"></i><span>Entry Form</span></a>
+          <a class="btn btn-entry admin-only" id="entryFormBtn" href="https://dataanalystskynet.github.io/MAWB-Tracking/" target="_blank" rel="noopener" title="Open MAWB Entry Form (new tab)"><i data-lucide="file-plus-2"></i><span>Entry Form</span></a>
           <button class="btn btn-primary" id="refreshBtn"><i data-lucide="refresh-cw"></i><span>Refresh Data</span></button>
           <button class="icon-btn bell" id="bellBtn" aria-label="Alerts"><i data-lucide="bell"></i><b id="bellCount" hidden>0</b></button>
           <div class="profile" id="profileBtn" tabindex="0">
@@ -92,9 +132,12 @@
             <div class="who"><b id="userName">Guest</b><small id="userRole">Not signed in</small></div>
             <i data-lucide="chevron-down"></i>
             <div class="profile-menu" id="profileMenu" hidden>
-              <button id="loginMenuBtn"><i data-lucide="log-in"></i> Sign in</button>
-              <button id="logoutMenuBtn" hidden><i data-lucide="log-out"></i> Sign out</button>
-              <button data-goto="settings"><i data-lucide="settings"></i> Settings</button>
+              <div class="pm-head"><div class="avatar lg" id="pmAvatar">?</div><div><b id="pmName">—</b><small id="pmMobile"></small></div></div>
+              <button id="myProfileBtn"><i data-lucide="user-round-cog"></i> My Profile</button>
+              <button id="myPasswordBtn"><i data-lucide="key-round"></i> Change Password</button>
+              <button class="admin-only" data-goto="users"><i data-lucide="users"></i> User Management</button>
+              <button class="admin-only" data-goto="settings"><i data-lucide="settings"></i> Settings</button>
+              <button id="logoutMenuBtn"><i data-lucide="log-out"></i> Sign out</button>
             </div>
           </div>
         </div>
@@ -129,7 +172,7 @@
         </div>
         <ol class="cp-steps">
           <li>Open the Google Sheet → <b>Extensions → Apps Script</b>, paste <code>backend/Code.gs</code>.</li>
-          <li>Run <b>setup()</b>, then type a password in <code>Dashboard_Users!F2</code> and run <b>hashPasswords()</b>.</li>
+          <li>Run <b>setup()</b> once (creates the <code>Dashboard_Users</code> tab with Admin <b>Rinki</b>, password <b>skynet@123</b>).</li>
           <li><b>Deploy → New deployment → Web app</b> (Execute as: Me, Access: Anyone) and copy the <code>/exec</code> URL.</li>
           <li>Paste the URL in <b>Settings → Apps Script Web App URL</b> (or in <code>config.js</code>) and sign in.</li>
         </ol>
@@ -242,6 +285,7 @@
               <div class="search small"><i data-lucide="search"></i><input id="tblSearch" placeholder="Search any column…" /></div>
               <select id="tblPageSize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select>
               <button class="btn btn-ghost" id="tblExport"><i data-lucide="file-spreadsheet"></i> Export Excel</button>
+              <button class="btn btn-primary admin-only" id="addShipBtn"><i data-lucide="plus"></i> Add Shipment</button>
             </div>
           </div>
           <div class="table-wrap"><table class="tbl sortable" id="shipTable"></table></div>
@@ -396,6 +440,21 @@
       <!-- =================================================================== -->
       <!--                              SETTINGS                                -->
       <!-- =================================================================== -->
+      <section class="page" id="page-users">
+        <div class="card glass">
+          <div class="card-head">
+            <h3><i data-lucide="users"></i> User Management <small class="muted" id="userCount"></small></h3>
+            <div class="card-tools">
+              <div class="search small"><i data-lucide="search"></i><input id="userSearch" placeholder="Search name / mobile / email…" /></div>
+              <button class="btn btn-ghost" id="reloadUsers"><i data-lucide="refresh-cw"></i> Reload</button>
+              <button class="btn btn-primary" id="addUserBtn"><i data-lucide="user-plus"></i> Add User</button>
+            </div>
+          </div>
+          <p class="muted small-note">New users log in with their 10-digit mobile number and the default password <b>skynet@123</b>. <b>Admin</b> = full access · <b>Viewer</b> = view only.</p>
+          <div class="table-wrap"><table class="tbl" id="userTable"></table></div>
+        </div>
+      </section>
+
       <section class="page" id="page-settings">
         <div class="grid g-2">
           <div class="card glass">
@@ -427,15 +486,14 @@
             <div class="table-wrap"><table class="tbl" id="mapTable"></table></div>
             <div class="card-head" style="margin-top:14px"><h3><i data-lucide="users"></i> Roles</h3></div>
             <ul class="roles">
-              <li><b class="tag tag-blue">Admin</b> Full access, status updates, audit log</li>
-              <li><b class="tag tag-purple">Manager</b> Dashboards, reports and status updates</li>
-              <li><b class="tag tag-gray">Viewer</b> Read-only</li>
+              <li><b class="tag tag-blue">Admin</b> Full access — add / edit / delete shipments, status updates, users, audit log</li>
+              <li><b class="tag tag-gray">Viewer</b> View only (dashboards, search, reports)</li>
             </ul>
-            <p class="muted small-note">Users are managed in the <code>Dashboard_Users</code> tab of the Google Sheet.</p>
+            <p class="muted small-note">Users are managed on the <b>User Management</b> page (saved in the <code>Dashboard_Users</code> tab of the Google Sheet).</p>
           </div>
         </div>
         <div class="card glass" id="auditCard">
-          <div class="card-head"><h3><i data-lucide="scroll-text"></i> Status Audit Log</h3><button class="btn btn-ghost" id="loadAudit"><i data-lucide="download-cloud"></i> Load</button></div>
+          <div class="card-head"><h3><i data-lucide="scroll-text"></i> Audit Log (status, add / edit / delete)</h3><button class="btn btn-ghost" id="loadAudit"><i data-lucide="download-cloud"></i> Load</button></div>
           <div class="table-wrap"><table class="tbl" id="auditTable"></table></div>
         </div>
       </section>
@@ -444,20 +502,68 @@
     </main>
   </div>
 
-  <!-- ===== LOGIN MODAL ===== -->
-  <div class="modal" id="loginModal" hidden>
+  <!-- ===== MY PROFILE ===== -->
+  <div class="modal" id="profileModal" hidden>
+    <div class="modal-card glass wide-card">
+      <button class="icon-btn modal-x" data-close="profileModal" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2>My Profile</h2>
+      <div class="pf-tabs"><button type="button" class="on" data-pf="info"><i data-lucide="user-round"></i> Profile</button><button type="button" data-pf="pw"><i data-lucide="key-round"></i> Password</button></div>
+      <form id="profileForm" class="pf-pane" data-pane="info">
+        <div class="pf-photo">
+          <div class="avatar xl" id="pfAvatar">?</div>
+          <div class="pf-photo-btns">
+            <label class="btn btn-ghost"><i data-lucide="camera"></i> Change photo<input type="file" id="pfPhotoInput" accept="image/*" hidden /></label>
+            <button type="button" class="btn btn-ghost" id="pfPhotoRemove"><i data-lucide="trash-2"></i> Remove</button>
+          </div>
+        </div>
+        <label>Name</label><input id="pfName" maxlength="60" required />
+        <label>Mobile Number (login ID)</label><input id="pfMobile" type="tel" inputmode="numeric" maxlength="10" required />
+        <label>Email</label><input id="pfEmail" type="email" placeholder="name@example.com" />
+        <label>Role</label><input id="pfRole" disabled />
+        <p class="err" id="pfErr"></p>
+        <button class="btn btn-primary wide" type="submit"><i data-lucide="save"></i> Save Profile</button>
+      </form>
+      <form id="passwordForm" class="pf-pane" data-pane="pw" hidden>
+        <p class="muted small-note" id="pwNote"></p>
+        <label>Current Password</label><input id="pwCur" type="password" autocomplete="current-password" required />
+        <label>New Password (min 6 characters)</label><input id="pwNew" type="password" autocomplete="new-password" minlength="6" required />
+        <label>Confirm New Password</label><input id="pwNew2" type="password" autocomplete="new-password" minlength="6" required />
+        <p class="err" id="pwErr"></p>
+        <button class="btn btn-primary wide" type="submit"><i data-lucide="key-round"></i> Change Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== ADD / EDIT USER (Admin) ===== -->
+  <div class="modal" id="userModal" hidden>
     <div class="modal-card glass">
-      <button class="icon-btn modal-x" data-close aria-label="Close"><i data-lucide="x"></i></button>
-      <div class="brand-logo lg"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="#38bdf8" stroke-width="3"/><path d="M10 27 L38 16 L30 34 L25 28 Z" fill="#38bdf8"/></svg></div>
-      <h2>Sign in</h2>
-      <p class="muted">SKYNET Flight & MAWB Dashboard</p>
-      <form id="loginForm" autocomplete="on">
-        <label>Username / Email</label>
-        <input id="loginUser" name="username" autocomplete="username" required />
-        <label>Password</label>
-        <input id="loginPass" name="password" type="password" autocomplete="current-password" required />
-        <p class="err" id="loginErr"></p>
-        <button class="btn btn-primary wide" type="submit"><i data-lucide="log-in"></i> Sign in</button>
+      <button class="icon-btn modal-x" data-close="userModal" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2 id="userModalTitle">Add User</h2>
+      <form id="userForm">
+        <input type="hidden" id="ufId" />
+        <label>Name</label><input id="ufName" maxlength="60" required />
+        <label>Mobile Number (10 digit)</label><input id="ufMobile" type="tel" inputmode="numeric" maxlength="10" required />
+        <label>Email</label><input id="ufEmail" type="email" placeholder="optional" />
+        <label>Role</label>
+        <select id="ufRole"><option value="Viewer">Viewer — view only</option><option value="Admin">Admin — full access</option></select>
+        <label>Status</label>
+        <select id="ufActive"><option value="YES">Active</option><option value="NO">Blocked</option></select>
+        <p class="muted small-note" id="ufNote">Default password: <b>skynet@123</b></p>
+        <p class="err" id="ufErr"></p>
+        <button class="btn btn-primary wide" type="submit"><i data-lucide="save"></i> Save User</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== ADD / EDIT SHIPMENT (Admin) ===== -->
+  <div class="modal" id="shipModal" hidden>
+    <div class="modal-card glass wide-card">
+      <button class="icon-btn modal-x" data-close="shipModal" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2 id="shipModalTitle">Add Shipment</h2>
+      <form id="shipForm">
+        <div class="ship-grid" id="shipFields"></div>
+        <p class="err" id="sfErr"></p>
+        <button class="btn btn-primary wide" type="submit"><i data-lucide="save"></i> <span>Save to Google Sheet</span></button>
       </form>
     </div>
   </div>
@@ -470,10 +576,10 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 
   <!-- ===== App ===== -->
-  <script src="config.js?v=20261206g"></script>
-  <script src="sheets-api.js?v=20261206g"></script>
-  <script src="three-scene.js?v=20261206g"></script>
-  <script src="charts.js?v=20261206g"></script>
-  <script src="script.js?v=20261206g"></script>
+  <script src="config.js?v=20261207a"></script>
+  <script src="sheets-api.js?v=20261207a"></script>
+  <script src="three-scene.js?v=20261207a"></script>
+  <script src="charts.js?v=20261207a"></script>
+  <script src="script.js?v=20261207a"></script>
 </body>
 </html>

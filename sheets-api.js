@@ -327,7 +327,7 @@
   async function call(action, payload, timeoutMs) {
     const url = apiUrl();
     if (!url) throw Object.assign(new Error('Apps Script URL not configured'), { code: 'NO_URL' });
-    const body = Object.assign({ action, token: SS.get(TOKEN_KEY) || LS.get(TOKEN_KEY, '') || undefined }, payload || {});
+    const body = Object.assign({ action, token: token() || undefined }, payload || {});
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs || 45000);
     let res;
@@ -518,11 +518,14 @@
     return { headers, rows, source: 'file', fileName: file.name };
   }
 
-  // auth
-  async function login(username, password) {
-    const d = await call('login', { username, password });
+  // auth — 10-digit mobile + password. "Remember me" keeps the session in this browser
+  // (server session still expires after a few hours); otherwise it ends when the tab closes.
+  function token() { return SS.get(TOKEN_KEY) || LS.get(TOKEN_KEY, '') || ''; }
+  async function login(mobile, password, remember) {
+    const d = await call('login', { mobile, password });
     if (!d.ok) throw new Error(d.error || 'Login failed');
-    SS.set(TOKEN_KEY, d.token);
+    SS.del(TOKEN_KEY); LS.del(TOKEN_KEY);
+    if (remember) LS.set(TOKEN_KEY, d.token); else SS.set(TOKEN_KEY, d.token);
     LS.set(USER_KEY, d.user);
     return d.user;
   }
@@ -530,7 +533,15 @@
     try { await call('logout'); } catch (e) {}
     SS.del(TOKEN_KEY); LS.del(TOKEN_KEY); LS.del(USER_KEY);
   }
-  function currentUser() { return SS.get(TOKEN_KEY) ? LS.get(USER_KEY, null) : null; }
+  function currentUser() { return token() ? LS.get(USER_KEY, null) : null; }
+  function setUser(u) { if (u) LS.set(USER_KEY, u); }
+  /** Checks the saved session with the server and returns the fresh profile. */
+  async function me() {
+    const d = await call('me', {}, 30000);
+    if (!d.ok) throw Object.assign(new Error(d.error || 'Session check failed'), { code: d.error === 'AUTH_REQUIRED' ? 'AUTH_REQUIRED' : 'BACKEND' });
+    LS.set(USER_KEY, d.user);
+    return d.user;
+  }
 
   async function updateStatus(rec, newStatus) {
     return call('updateStatus', { row: rec._row, mawb: rec.mawb, oldStatus: rec.statusRaw, newStatus });
@@ -541,7 +552,7 @@
 
   window.SheetsAPI = {
     fetchLive, buildDataset, diff, saveCache, loadCache, clearCache, readFile,
-    login, logout, currentUser, updateStatus, history, audit, ping,
+    login, logout, currentUser, setUser, me, updateStatus, history, audit, ping,
     apiUrl, setApiUrl, call, loadLib, parseCSV
   };
   window.DateUtil = { parseDate, parseTime, fmtTime, fmtDate, fmtDateTime, dayKey, startOfDay, MON, normStatus, statusEventDate, normSector };

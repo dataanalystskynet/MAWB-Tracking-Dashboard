@@ -140,3 +140,23 @@ Clicking a KPI, chart bar, sector or flight drills down to its shipments. `Ctrl+
 - **Themes** (palette button in top bar): Baby Pink, Peacock Blue, Black & Orange, SKYNET Red (default), Purple Aurora, Classic Navy — `themes.css` + `themes.js`.
 - Old files backed up in `_backup_before_v2/`.
 - **Apps Script users:** paste the new `backend/Code.gs` into the script editor and Deploy → Manage deployments → Edit → New version.
+
+---
+## v3 — Mobile login, roles, My Profile, User Management (07-Dec-2026)
+- **Login page** opens first: 10-digit **mobile number + password**. Nothing is loaded before login.
+- **Default password** for every new user (and after a reset): **`skynet@123`**. Users see a reminder to change it.
+- Users are saved in the Google Sheet tab **`Dashboard_Users`** (User ID · Mobile · Name · Email · Role · Active · Password Hash · Photo · Created · Last Login · Updated). The tab is created automatically on the first login (old empty tab is replaced).
+- **First Admin: Rinki** — login `7503699636` / `skynet@123` (set in `backend/Code.gs` → `DEFAULT_ADMIN_MOBILE`). Rinki can change her mobile, email, photo and password in **My Profile**.
+- **Roles**
+  | Role | Can do |
+  |---|---|
+  | **Admin** | Everything: add / edit / delete shipment rows, status dropdown, User Management (add / edit / block / delete users, reset password), Settings, Audit Log, Entry Form |
+  | **Viewer** | View only: dashboards, search, tracking, reports/exports |
+- **My Profile** (top-right menu): change name, mobile (login ID), email, photo, password.
+- Passwords are stored only as salted SHA-256 hashes. 5 wrong attempts lock that mobile for 15 min (menu **SKYNET Dashboard → Reset login lock**).
+- A user can also be added straight in the sheet: type Mobile, Name, Role, Active = YES and leave Password Hash blank → password is `skynet@123`.
+
+### Updating the backend (required once)
+1. Sheet → **Extensions → Apps Script** → open `Code.gs` → replace everything with the new `backend/Code.gs` → **Save**. (Keep `FormEntry.gs` as it is.)
+2. **Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy.** The /exec URL stays the same.
+3. Open the dashboard → sign in as Rinki (`7503699636` / `skynet@123`) → change the password.

@@ -23,7 +23,8 @@
     sortState: {}, actMetric: 'mawb', trendGran: 'day', delayTab: 'all', reportSel: 'complete',
     liveId: null, trackId: null
   };
-  const PAGES = ['overview', 'tracking', 'shipments', 'sector', 'flight', 'trend', 'status', 'reports', 'alerts', 'settings'];
+  const PAGES = ['overview', 'tracking', 'shipments', 'sector', 'flight', 'trend', 'status', 'reports', 'alerts', 'users', 'settings'];
+  const ADMIN_PAGES = ['users', 'settings'];
 
   /* ------------------------------------------------------------------ */
   /*  Small helpers                                                      */
@@ -45,7 +46,9 @@
   const today = () => D.startOfDay(new Date());
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const isoInput = (d) => (d ? D.dayKey(d) : '');
-  const canEdit = () => S.source === 'apps-script' && S.user && (S.user.role === 'Admin' || S.user.role === 'Manager');
+  const isAdmin = () => !!(S.user && S.user.role === 'Admin');
+  // Admin = full access (status, add / edit / delete rows, users). Viewer = view only.
+  const canEdit = () => S.source === 'apps-script' && isAdmin();
   const sortByRecent = (a, b) => ((b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0)) || (b._row - a._row);
   const byId = (id) => S.records.find((r) => r._id === id);
 
@@ -209,7 +212,7 @@
   }
 
   async function sync(manual) {
-    if (S.syncing) return;
+    if (S.syncing || !S.user) return;   // nothing is loaded before login
     S.syncing = true;
     // background refresh every few seconds: don't flash "Syncing…" each time
     if (manual || !S.lastSynced || S.source === 'cache') setConn('sync');
@@ -239,7 +242,7 @@
     const cached = API.loadCache();
     if (e.code === 'AUTH_REQUIRED') {
       setConn('fail', 'Login required');
-      openLogin();
+      sessionExpired();
     } else {
       setConn(navigator.onLine === false ? 'off' : 'fail');
     }
@@ -381,12 +384,24 @@
     $('#bellCount').hidden = !n; $('#bellCount').textContent = n > 99 ? '99+' : n;
     $('#navAlertBadge').hidden = !n; $('#navAlertBadge').textContent = n;
   }
+  function initials(name) {
+    return (name || '?').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter((w) => /[A-Za-z0-9\u0900-\u097F]/.test(w)).map((w) => w.replace(/^[^A-Za-z0-9\u0900-\u097F]+/, '')[0]).slice(0, 2).join('').toUpperCase() || '?';   // "Rinki (Admin)" -> "R"
+  }
+  function avatarHtml(u) {
+    if (!u) return '?';
+    return u.photo ? '<img src="' + esc(u.photo) + '" alt="" />' : esc(initials(u.name));
+  }
   function renderUser() {
     const u = S.user;
     $('#userName').textContent = u ? u.name : 'Guest';
-    $('#userRole').textContent = u ? u.role : (S.source === 'apps-script' ? 'Viewer' : 'Not signed in');
-    $('#avatar').textContent = u ? ((u.name || '?').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter((w) => /[A-Za-z0-9\u0900-\u097F]/.test(w)).map((w) => w.replace(/^[^A-Za-z0-9\u0900-\u097F]+/, '')[0]).slice(0, 2).join('').toUpperCase() || '?') : '?';   // "Rinki (Admin)" -> "R"
-    $('#loginMenuBtn').hidden = !!u; $('#logoutMenuBtn').hidden = !u;
+    $('#userRole').textContent = u ? (u.role === 'Admin' ? 'Admin · Full access' : 'Viewer · View only') : 'Not signed in';
+    $('#avatar').innerHTML = avatarHtml(u);
+    $('#pmAvatar').innerHTML = avatarHtml(u);
+    $('#pmName').textContent = u ? u.name : '—';
+    $('#pmMobile').textContent = u ? '+91 ' + u.mobile + (u.email ? ' · ' + u.email : '') : '';
+    document.body.classList.toggle('is-admin', isAdmin());
+    document.body.classList.toggle('is-viewer', !!u && !isAdmin());
+    if (ADMIN_PAGES.includes(S.page) && !isAdmin() && u) showPage('overview');
   }
   function greeting() {
     const h = new Date().getHours();
@@ -399,10 +414,11 @@
   /* ------------------------------------------------------------------ */
   function showPage(p) {
     if (!PAGES.includes(p)) p = 'overview';
+    if (ADMIN_PAGES.includes(p) && !isAdmin()) p = 'overview';   // Viewer: view-only pages
     S.page = p;
     $$('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.page === p));
     $$('.page').forEach((el) => el.classList.toggle('active', el.id === 'page-' + p));
-    $('#filters').hidden = p === 'settings' || p === 'tracking';
+    $('#filters').hidden = p === 'settings' || p === 'tracking' || p === 'users';
     $('#sidebar').classList.remove('open');
     if (location.hash !== '#' + p) history.replaceState(null, '', '#' + p);
     renderPage(p);
@@ -411,10 +427,10 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function renderPage(p) {
-    if (!S.dirty.has(p) && p !== 'settings') return;
+    if (!S.dirty.has(p) && p !== 'settings' && p !== 'users') return;
     S.dirty.delete(p);
     const fn = { overview: renderOverview, tracking: renderTracking, shipments: renderShipments, sector: renderSector, flight: renderFlight,
-                 trend: renderTrend, status: renderStatus, reports: renderReports, alerts: renderAlerts, settings: renderSettings }[p];
+                 trend: renderTrend, status: renderStatus, reports: renderReports, alerts: renderAlerts, users: renderUsers, settings: renderSettings }[p];
     try { fn && fn(); } catch (e) { console.error('render ' + p, e); }
     icons();
   }
@@ -769,7 +785,7 @@
     const slice = rows.slice((S.table.page - 1) * size, S.table.page * size);
     $('#shipCount').textContent = '· ' + nf(rows.length) + ' records';
     $('#shipTable').innerHTML = '<thead><tr>' + SHIP_COLS.map(([k, l, c]) => '<th data-k="' + k + '" class="' + (c || '') + '">' + l + (k === S.table.key ? '<span class="arr">' + (S.table.dir > 0 ? '▲' : '▼') + '</span>' : (k !== '_act' ? '<span class="arr">⇅</span>' : '')) + '</th>').join('') + '</tr></thead><tbody>' +
-      (slice.map((r) => '<tr class="' + (r.isDuplicate ? 'dup' : '') + '" title="' + (r.isDuplicate ? 'Duplicate MAWB in sheet' : '') + '"><td>' + fd(r.date) + '</td><td class="mono clickable" data-track="' + esc(r._id) + '">' + esc(r.mawb || '—') + '</td><td>' + esc(r.sector) + '</td><td>' + esc(r.flight) + '</td><td class="num">' + nf(r.bags) + '</td><td class="num">' + nf(r.weight) + '</td><td>' + (fdep(r)) + '</td><td>' + (farr(r)) + '</td><td>' + statusCell(r) + '</td><td class="wrap">' + esc(r.remarks) + '</td><td><button class="view-btn" data-track="' + esc(r._id) + '"><i data-lucide="eye"></i> View</button></td></tr>').join('') ||
+      (slice.map((r) => '<tr class="' + (r.isDuplicate ? 'dup' : '') + '" title="' + (r.isDuplicate ? 'Duplicate MAWB in sheet' : '') + '"><td>' + fd(r.date) + '</td><td class="mono clickable" data-track="' + esc(r._id) + '">' + esc(r.mawb || '—') + '</td><td>' + esc(r.sector) + '</td><td>' + esc(r.flight) + '</td><td class="num">' + nf(r.bags) + '</td><td class="num">' + nf(r.weight) + '</td><td>' + (fdep(r)) + '</td><td>' + (farr(r)) + '</td><td>' + statusCell(r) + '</td><td class="wrap">' + esc(r.remarks) + '</td><td class="act-cell"><button class="view-btn" data-track="' + esc(r._id) + '"><i data-lucide="eye"></i> View</button>' + (canEdit() ? '<button class="row-btn" data-edit="' + esc(r._id) + '" title="Edit row"><i data-lucide="pencil"></i></button><button class="row-btn del" data-del="' + esc(r._id) + '" title="Delete row"><i data-lucide="trash-2"></i></button>' : '') + '</td></tr>').join('') ||
        '<tr><td colspan="11" class="empty">No records match the filters / search</td></tr>') + '</tbody>';
     // pager
     const p = S.table.page;
@@ -806,7 +822,7 @@
     } catch (e) {
       Object.assign(rec, before);
       PAGES.forEach((p) => S.dirty.add(p)); renderPage(S.page); renderChrome();
-      if (e.code === 'AUTH_REQUIRED') { toast('Session expired — please sign in again.', 'err'); openLogin(); }
+      if (e.code === 'AUTH_REQUIRED') sessionExpired();
       else if (e.conflict) toast('<b>Not saved — conflict</b><br>' + esc(e.message), 'warn', { label: 'Refresh now', fn: () => sync(true) });
       else toast('<b>Status not saved</b><br>' + esc(e.message), 'err');
     } finally {
@@ -1180,7 +1196,7 @@
     const ago = sec < 5 ? 'just now' : sec < 60 ? sec + 's ago' : sec < 3600 ? Math.floor(sec / 60) + 'm ago' : D.fmtDateTime(S.lastSynced);
     el.textContent = (live ? 'LIVE · ' : (S.autoOn ? '' : 'PAUSED · ')) + 'updated ' + ago;
   }
-  function liveSync() { if (S.autoOn && !document.hidden && S.source !== 'file') sync(false); }
+  function liveSync() { if (S.user && S.autoOn && !document.hidden && S.source !== 'file') sync(false); }
   function setAuto() {
     clearInterval(S.autoTimer);
     if (S.autoOn) S.autoTimer = setInterval(liveSync, refreshSec() * 1000);
@@ -1188,13 +1204,343 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /*  Auth UI                                                            */
+  /*  Login page (mobile + password)                                     */
   /* ------------------------------------------------------------------ */
-  function openLogin() {
-    if (!API.apiUrl()) { toast('Set the Apps Script URL in Settings first.', 'warn'); showPage('settings'); return; }
-    $('#loginModal').hidden = false; $('#loginErr').textContent = ''; setTimeout(() => $('#loginUser').focus(), 50);
+  function showAuth() {
+    $('#authScreen').hidden = false;
+    document.body.classList.add('locked');
+    $('#authChecking').hidden = true;
+    setTimeout(() => { const m = $('#authMobile'); if (m && !m.value) m.focus(); else if ($('#authPass')) $('#authPass').focus(); }, 60);
   }
-  function closeLogin() { $('#loginModal').hidden = true; }
+  function hideAuth() {
+    $('#authScreen').hidden = true;
+    document.body.classList.remove('locked');
+  }
+  /** Saved session → open the dashboard at once and confirm it with the server in the background. */
+  function authGate() {
+    document.documentElement.classList.remove('has-session');
+    const saved = API.currentUser();
+    if (!saved || !API.apiUrl()) { S.user = null; renderUser(); showAuth(); return; }
+    S.user = saved;
+    enterApp();
+    API.me().then((u) => { S.user = u; renderUser(); greeting(); })
+      .catch((e) => { if (e.code === 'AUTH_REQUIRED') sessionExpired(); });
+  }
+  let expiredShown = false;
+  function sessionExpired() {
+    if (!S.user && !$('#authScreen').hidden) return;
+    API.logout();
+    S.user = null; renderUser(); closeModals();
+    if (!expiredShown) { expiredShown = true; toast('Your session has expired — please sign in again.', 'warn'); setTimeout(() => (expiredShown = false), 5000); }
+    showAuth();
+  }
+  function closeModals() { $$('.modal').forEach((m) => (m.hidden = true)); }
+  function openModal(id) { closeModals(); $('#' + id).hidden = false; icons(); }
+  const digits10 = (v) => String(v || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10);
+  async function apiOrThrow(action, payload) {
+    const d = await API.call(action, payload);
+    if (!d.ok) throw Object.assign(new Error(d.error || 'Request failed'), d);
+    return d;
+  }
+  function handleApiErr(e, errEl) {
+    if (e.code === 'AUTH_REQUIRED') { sessionExpired(); return; }
+    if (errEl) errEl.textContent = e.message; else toast(esc(e.message), 'err');
+  }
+
+  /* ---------------------------- My profile ---------------------------- */
+  let pfPhoto;   // undefined = unchanged, '' = removed, 'data:…' = new photo
+  function openProfile(tab) {
+    const u = S.user; if (!u) return;
+    pfPhoto = undefined;
+    $('#pfName').value = u.name || ''; $('#pfMobile').value = u.mobile || ''; $('#pfEmail').value = u.email || '';
+    $('#pfRole').value = u.role === 'Admin' ? 'Admin — full access' : 'Viewer — view only';
+    $('#pfAvatar').innerHTML = avatarHtml(u);
+    $('#pfErr').textContent = ''; $('#pwErr').textContent = '';
+    ['#pwCur', '#pwNew', '#pwNew2'].forEach((s) => ($(s).value = ''));
+    $('#pwNote').innerHTML = u.defaultPassword ? '⚠️ You are using the default password <b>skynet@123</b>. Please set your own password.' : 'Choose a password with at least 6 characters.';
+    pfTab(tab || 'info');
+    openModal('profileModal');
+  }
+  function pfTab(t) {
+    $$('.pf-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.pf === t));
+    $$('.pf-pane').forEach((p) => (p.hidden = p.dataset.pane !== t));
+  }
+  /** Resize + crop the chosen photo to a small square JPEG (fits in one sheet cell). */
+  function resizePhoto(file) {
+    return new Promise((res, rej) => {
+      if (!/^image\//.test(file.type)) return rej(new Error('Please choose an image file.'));
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const N = 160, c = document.createElement('canvas'); c.width = c.height = N;
+        const side = Math.min(img.width, img.height);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, N, N);
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, N, N);
+        URL.revokeObjectURL(url);
+        let q = 0.85, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 40000 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        res(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read this image.')); };
+      img.src = url;
+    });
+  }
+
+  /* -------------------------- User management -------------------------- */
+  let usersCache = [];
+  async function renderUsers(force) {
+    if (!isAdmin()) return;
+    const tbl = $('#userTable');
+    if (!usersCache.length || force === true) {
+      if (!usersCache.length) tbl.innerHTML = '<tbody><tr><td class="empty"><span class="spin"></span> Loading users…</td></tr></tbody>';
+      try { usersCache = (await apiOrThrow('listUsers')).users || []; }
+      catch (e) { handleApiErr(e); tbl.innerHTML = '<tbody><tr><td class="empty">Could not load users: ' + esc(e.message) + '</td></tr></tbody>'; return; }
+    }
+    drawUsers();
+  }
+  function drawUsers() {
+    const q = ($('#userSearch').value || '').trim().toLowerCase();
+    const list = usersCache.filter((u) => !q || [u.name, u.mobile, u.email, u.role].join(' ').toLowerCase().includes(q));
+    $('#userCount').textContent = '· ' + usersCache.length + ' users · ' + usersCache.filter((u) => u.role === 'Admin').length + ' admin';
+    $('#userTable').innerHTML = '<thead><tr><th>User</th><th>Mobile (Login)</th><th>Email</th><th>Role</th><th>Status</th><th>Password</th><th>Last Login</th><th>Actions</th></tr></thead><tbody>' +
+      (list.map((u) => {
+        const me = S.user && u.id === S.user.id;
+        return '<tr><td><div class="u-cell"><div class="avatar sm">' + avatarHtml(u) + '</div><div><b>' + esc(u.name) + '</b>' + (me ? ' <span class="tag tag-green">You</span>' : '') + '<br><small class="muted">' + esc(u.id) + '</small></div></div></td>' +
+          '<td class="mono">' + esc(u.mobile) + '</td><td>' + (esc(u.email) || '<span class="muted">—</span>') + '</td>' +
+          '<td>' + (u.role === 'Admin' ? '<span class="tag tag-blue">Admin</span>' : '<span class="tag tag-gray">Viewer</span>') + '</td>' +
+          '<td>' + (u.active ? '<span class="tag tag-green">Active</span>' : '<span class="tag tag-red">Blocked</span>') + '</td>' +
+          '<td>' + (u.defaultPassword ? '<span class="tag tag-amber">Default</span>' : '<span class="tag tag-green">Changed</span>') + '</td>' +
+          '<td>' + (esc(u.lastLogin) || '<span class="muted">Never</span>') + '</td>' +
+          '<td class="act-cell"><button class="row-btn" data-uedit="' + esc(u.id) + '" title="Edit user"><i data-lucide="pencil"></i></button>' +
+          '<button class="row-btn" data-ureset="' + esc(u.id) + '" title="Reset password to skynet@123"><i data-lucide="key-round"></i></button>' +
+          (me ? '' : '<button class="row-btn del" data-udel="' + esc(u.id) + '" title="Delete user"><i data-lucide="trash-2"></i></button>') + '</td></tr>';
+      }).join('') || '<tr><td colspan="8" class="empty">No users found</td></tr>') + '</tbody>';
+    icons();
+  }
+  function openUserForm(u) {
+    $('#userModalTitle').textContent = u ? 'Edit User' : 'Add User';
+    $('#ufId').value = u ? u.id : ''; $('#ufName').value = u ? u.name : ''; $('#ufMobile').value = u ? u.mobile : '';
+    $('#ufEmail').value = u ? u.email : ''; $('#ufRole').value = u ? u.role : 'Viewer'; $('#ufActive').value = u && !u.active ? 'NO' : 'YES';
+    $('#ufNote').innerHTML = u ? 'To set this user\'s password back to <b>skynet@123</b>, use the 🔑 button in the list.' : 'The user will log in with this mobile number and the default password <b>skynet@123</b>.';
+    $('#ufErr').textContent = '';
+    openModal('userModal');
+    setTimeout(() => $('#ufName').focus(), 50);
+  }
+
+  /* ---------------------- Shipment add / edit (Admin) ---------------------- */
+  const DATE_KEYS = ['date', 'departure', 'arrival'], TIME_KEYS = ['depTime', 'arrTime'];
+  let shipEditing = null;
+  function toSheetDate(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); return String(d).padStart(2, '0') + '-' + D.MON[m - 1] + '-' + y; }
+  function toTimeInput(v) { const t = D.parseTime(v); return t ? String(t.h).padStart(2, '0') + ':' + String(t.m).padStart(2, '0') : ''; }
+  function openShipForm(rec) {
+    if (!canEdit()) return toast('Only Admin can add or edit shipments.', 'err');
+    if (!S.ds || !S.ds.headers) return toast('Data is not loaded yet.', 'warn');
+    shipEditing = rec || null;
+    const keyOf = {}; Object.keys(S.ds.map).forEach((k) => { if (S.ds.map[k] != null) keyOf[S.ds.map[k]] = k; });
+    $('#shipModalTitle').textContent = rec ? 'Edit Shipment · MAWB ' + (rec.mawb || '—') + ' (row ' + rec._row + ')' : 'Add New Shipment';
+    $('#shipFields').innerHTML = S.ds.headers.map((h, i) => {
+      if (!String(h).trim()) return '';
+      const k = keyOf[i];
+      const raw = rec ? rec._cells[i] : '';
+      const id = 'sf_' + i;
+      let input;
+      if (DATE_KEYS.includes(k)) {
+        const d = rec ? D.parseDate(raw) : (k === 'date' ? today() : null);
+        input = '<input type="date" id="' + id + '" value="' + (d ? isoInput(d) : '') + '" />' + (rec && raw && !d ? '<small class="muted">Sheet value: ' + esc(raw) + '</small>' : '');
+      } else if (TIME_KEYS.includes(k)) {
+        input = '<input type="time" id="' + id + '" value="' + toTimeInput(raw) + '" />';
+      } else if (k === 'bags' || k === 'weight') {
+        input = '<input type="number" step="any" min="0" id="' + id + '" value="' + esc(raw) + '" />';
+      } else if (k === 'status') {
+        const cur = String(raw || '').trim();
+        const opts = CFG.STATUS_OPTIONS.map((o) => o.value);
+        input = '<select id="' + id + '"><option value="">— blank —</option>' + (cur && !opts.some((v) => v.toLowerCase() === cur.toLowerCase()) ? '<option selected>' + esc(cur) + '</option>' : '') +
+          CFG.STATUS_OPTIONS.map((o) => '<option value="' + esc(o.value) + '"' + (o.value.toLowerCase() === cur.toLowerCase() ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>';
+      } else {
+        input = '<input type="text" id="' + id + '" value="' + esc(raw) + '"' + (k === 'mawb' ? ' placeholder="e.g. 098-12345678" required' : '') + (k === 'sector' ? ' placeholder="e.g. SYD / DXB / LHR"' : '') + ' />';
+      }
+      return '<div class="sf' + (k === 'remarks' ? ' sf-wide' : '') + '"><label for="' + id + '">' + esc(h) + (k === 'mawb' ? ' *' : '') + '</label>' + input + '</div>';
+    }).join('');
+    $('#sfErr').textContent = '';
+    openModal('shipModal');
+  }
+  function collectShipValues() {
+    const keyOf = {}; Object.keys(S.ds.map).forEach((k) => { if (S.ds.map[k] != null) keyOf[S.ds.map[k]] = k; });
+    const values = {};
+    S.ds.headers.forEach((h, i) => {
+      const el = $('#sf_' + i); if (!el) return;
+      let v = el.value.trim();
+      if (DATE_KEYS.includes(keyOf[i])) {
+        if (!v && shipEditing && shipEditing._cells[i] && !D.parseDate(shipEditing._cells[i])) return;   // keep unreadable original text
+        v = toSheetDate(v);
+      }
+      if (keyOf[i] === 'sector' || keyOf[i] === 'flight') v = v.toUpperCase();
+      values[h] = v;
+    });
+    return values;
+  }
+  async function saveShipment(allowDuplicate) {
+    const values = collectShipValues();
+    const mawbH = S.ds.headers[S.ds.map.mawb];
+    if (!values[mawbH]) { $('#sfErr').textContent = 'MAWB No. is required.'; return; }
+    const btn = $('#shipForm button[type=submit]'); btn.disabled = true; $('#sfErr').textContent = '';
+    try {
+      const res = shipEditing
+        ? await apiOrThrow('updateRow', { row: shipEditing._row, mawb: shipEditing.mawb, values })
+        : await apiOrThrow('addRow', { values, allowDuplicate: !!allowDuplicate });
+      closeModals();
+      toast('<b>' + (shipEditing ? 'Shipment updated' : 'Shipment added') + '</b><br>MAWB ' + esc(values[mawbH]) + ' · row ' + res.row, 'ok');
+      setTimeout(() => sync(true), 600);
+    } catch (e) {
+      if (e.duplicate && !allowDuplicate) {
+        btn.disabled = false;
+        if (confirm(e.message + '\n\nAdd it again anyway?')) return saveShipment(true);
+        $('#sfErr').textContent = e.message; return;
+      }
+      handleApiErr(e, $('#sfErr'));
+    } finally { btn.disabled = false; }
+  }
+  async function deleteShipment(rec) {
+    if (!canEdit() || !rec) return;
+    if (!confirm('Delete this shipment row from the Google Sheet?\n\nMAWB: ' + (rec.mawb || '—') + '\nSector: ' + rec.sector + ' · Flight: ' + rec.flight + '\nSheet row: ' + rec._row + '\n\nThis cannot be undone (a copy is kept in Status_Audit_Log).')) return;
+    try {
+      await apiOrThrow('deleteRow', { row: rec._row, mawb: rec.mawb });
+      toast('<b>Shipment deleted</b><br>MAWB ' + esc(rec.mawb || '—'), 'ok');
+      setTimeout(() => sync(true), 600);
+    } catch (e) {
+      if (e.conflict) toast('<b>Not deleted</b><br>' + esc(e.message), 'warn', { label: 'Refresh now', fn: () => sync(true) });
+      else handleApiErr(e);
+    }
+  }
+
+  /* ------------------------------ Bindings ------------------------------ */
+  function bindAuthUI() {
+    // login page
+    $('#authMobile').addEventListener('input', (e) => { const d = digits10(e.target.value); if (e.target.value !== d) e.target.value = d; });
+    $('#authEye').addEventListener('click', () => {
+      const p = $('#authPass'); p.type = p.type === 'password' ? 'text' : 'password';
+      $('#authEye').innerHTML = '<i data-lucide="' + (p.type === 'password' ? 'eye' : 'eye-off') + '"></i>'; icons();
+    });
+    $('#authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('#authErr'); err.textContent = '';
+      const mobile = digits10($('#authMobile').value), pw = $('#authPass').value;
+      if (!/^\d{10}$/.test(mobile)) { err.textContent = 'Please enter your 10-digit mobile number.'; $('#authMobile').focus(); return; }
+      if (!pw) { err.textContent = 'Please enter your password.'; $('#authPass').focus(); return; }
+      if (!API.apiUrl()) { err.textContent = 'Backend URL is not set in config.js (APPS_SCRIPT_URL).'; return; }
+      const btn = $('#authBtn'); btn.disabled = true; btn.querySelector('span').textContent = 'Signing in…';
+      try {
+        S.user = await API.login(mobile, pw, $('#authRemember').checked);
+        $('#authPass').value = '';
+        enterApp();
+        toast('Welcome, <b>' + esc(S.user.name) + '</b> (' + (S.user.role === 'Admin' ? 'Admin · full access' : 'Viewer · view only') + ')', 'ok');
+        if (S.user.defaultPassword) setTimeout(() => toast('You are using the default password <b>skynet@123</b>. Please change it.', 'warn', { label: 'Change now', fn: () => openProfile('pw') }), 800);
+      } catch (ex) { err.textContent = ex.message; }
+      finally { btn.disabled = false; btn.querySelector('span').textContent = 'Sign in'; }
+    });
+
+    // profile menu
+    $('#logoutMenuBtn').addEventListener('click', async () => {
+      $('#profileMenu').hidden = true;
+      await API.logout(); API.clearCache();
+      location.replace(location.pathname);   // fresh start on the login page
+    });
+    $('#myProfileBtn').addEventListener('click', () => { $('#profileMenu').hidden = true; openProfile('info'); });
+    $('#myPasswordBtn').addEventListener('click', () => { $('#profileMenu').hidden = true; openProfile('pw'); });
+    $$('[data-close]').forEach((b) => b.addEventListener('click', () => ($('#' + b.dataset.close).hidden = true)));
+    $$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m) m.hidden = true; }));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+
+    // my profile
+    $$('.pf-tabs button').forEach((b) => b.addEventListener('click', () => pfTab(b.dataset.pf)));
+    $('#pfMobile').addEventListener('input', (e) => { const d = digits10(e.target.value); if (e.target.value !== d) e.target.value = d; });
+    $('#pfPhotoInput').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { pfPhoto = await resizePhoto(f); $('#pfAvatar').innerHTML = '<img src="' + pfPhoto + '" alt="" />'; }
+      catch (ex) { $('#pfErr').textContent = ex.message; }
+    });
+    $('#pfPhotoRemove').addEventListener('click', () => { pfPhoto = ''; $('#pfAvatar').textContent = initials($('#pfName').value || S.user.name); });
+    $('#profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const u = S.user, err = $('#pfErr'); err.textContent = '';
+      const payload = {};
+      const name = $('#pfName').value.trim(), mobile = digits10($('#pfMobile').value), email = $('#pfEmail').value.trim();
+      if (!name) { err.textContent = 'Name cannot be empty.'; return; }
+      if (!/^[6-9]\d{9}$/.test(mobile)) { err.textContent = 'Mobile number must be 10 digits (starting with 6–9).'; return; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Please enter a valid email address.'; return; }
+      if (name !== u.name) payload.name = name;
+      if (mobile !== u.mobile) payload.mobile = mobile;
+      if (email !== (u.email || '')) payload.email = email;
+      if (pfPhoto !== undefined) payload.photo = pfPhoto;
+      if (!Object.keys(payload).length) { closeModals(); return; }
+      if (payload.mobile && !confirm('Your login mobile number will change to ' + mobile + '.\nUse this new number next time you sign in.')) return;
+      const btn = $('#profileForm button[type=submit]'); btn.disabled = true;
+      try {
+        const d = await apiOrThrow('updateProfile', payload);
+        S.user = d.user; API.setUser(d.user); renderUser(); greeting();
+        usersCache = [];
+        closeModals(); toast('<b>Profile updated</b>', 'ok');
+        if (S.page === 'users') renderUsers(true);
+      } catch (ex) { handleApiErr(ex, err); } finally { btn.disabled = false; }
+    });
+    $('#passwordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('#pwErr'); err.textContent = '';
+      const cur = $('#pwCur').value, n1 = $('#pwNew').value, n2 = $('#pwNew2').value;
+      if (n1.length < 6) { err.textContent = 'New password must be at least 6 characters.'; return; }
+      if (n1 !== n2) { err.textContent = 'New passwords do not match.'; return; }
+      const btn = $('#passwordForm button[type=submit]'); btn.disabled = true;
+      try {
+        await apiOrThrow('changePassword', { currentPassword: cur, newPassword: n1 });
+        S.user.defaultPassword = false; API.setUser(S.user);
+        closeModals(); toast('<b>Password changed</b><br>Use your new password next time you sign in.', 'ok');
+      } catch (ex) { handleApiErr(ex, err); } finally { btn.disabled = false; }
+    });
+
+    // user management
+    $('#addUserBtn').addEventListener('click', () => openUserForm(null));
+    $('#reloadUsers').addEventListener('click', () => renderUsers(true));
+    $('#userSearch').addEventListener('input', drawUsers);
+    $('#ufMobile').addEventListener('input', (e) => { const d = digits10(e.target.value); if (e.target.value !== d) e.target.value = d; });
+    $('#userTable').addEventListener('click', async (e) => {
+      const ed = e.target.closest('[data-uedit]'), rs = e.target.closest('[data-ureset]'), dl = e.target.closest('[data-udel]');
+      const id = (ed || rs || dl) && (ed || rs || dl).dataset[ed ? 'uedit' : rs ? 'ureset' : 'udel'];
+      const u = usersCache.find((x) => x.id === id); if (!u) return;
+      if (ed) return openUserForm(u);
+      if (rs) {
+        if (!confirm('Reset password of ' + u.name + ' (' + u.mobile + ') to the default "skynet@123"?')) return;
+        try { await apiOrThrow('resetUserPassword', { id }); toast('Password of <b>' + esc(u.name) + '</b> reset to <b>skynet@123</b>.', 'ok'); renderUsers(true); } catch (ex) { handleApiErr(ex); }
+      }
+      if (dl) {
+        if (!confirm('Delete user ' + u.name + ' (' + u.mobile + ')?\nThey will not be able to sign in any more.')) return;
+        try { await apiOrThrow('deleteUser', { id }); toast('User <b>' + esc(u.name) + '</b> deleted.', 'ok'); renderUsers(true); } catch (ex) { handleApiErr(ex); }
+      }
+    });
+    $('#userForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('#ufErr'); err.textContent = '';
+      const payload = { id: $('#ufId').value, name: $('#ufName').value.trim(), mobile: digits10($('#ufMobile').value), email: $('#ufEmail').value.trim(), role: $('#ufRole').value, active: $('#ufActive').value };
+      if (!payload.name) { err.textContent = 'Name is required.'; return; }
+      if (!/^[6-9]\d{9}$/.test(payload.mobile)) { err.textContent = 'Mobile number must be 10 digits (starting with 6–9).'; return; }
+      const btn = $('#userForm button[type=submit]'); btn.disabled = true;
+      try {
+        const d = await apiOrThrow('saveUser', payload);
+        closeModals();
+        toast(d.added ? '<b>User added</b><br>Login: ' + esc(payload.mobile) + ' / skynet@123' : '<b>User updated</b>', 'ok');
+        if (S.user && payload.id === S.user.id) { try { S.user = await API.me(); renderUser(); } catch (x) {} }
+        renderUsers(true);
+      } catch (ex) { handleApiErr(ex, err); } finally { btn.disabled = false; }
+    });
+
+    // shipments add / edit / delete
+    $('#addShipBtn').addEventListener('click', () => openShipForm(null));
+    $('#shipForm').addEventListener('submit', (e) => { e.preventDefault(); saveShipment(false); });
+    $('#shipTable').addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-edit]'); if (ed) { e.stopPropagation(); return openShipForm(byId(ed.dataset.edit)); }
+      const dl = e.target.closest('[data-del]'); if (dl) { e.stopPropagation(); return deleteShipment(byId(dl.dataset.del)); }
+    }, true);
+  }
 
   /* ------------------------------------------------------------------ */
   /*  Events                                                             */
@@ -1220,19 +1566,7 @@
     $('#cpRetry').addEventListener('click', () => sync(true));
     $('#bellBtn').addEventListener('click', () => showPage('alerts'));
     $('#profileBtn').addEventListener('click', (e) => { if (!e.target.closest('.profile-menu')) $('#profileMenu').hidden = !$('#profileMenu').hidden; });
-    $('#loginMenuBtn').addEventListener('click', () => { $('#profileMenu').hidden = true; openLogin(); });
-    $('#logoutMenuBtn').addEventListener('click', async () => { $('#profileMenu').hidden = true; await API.logout(); S.user = null; renderUser(); greeting(); PAGES.forEach((p) => S.dirty.add(p)); renderPage(S.page); toast('Signed out.', ''); });
-    $$('[data-close]').forEach((b) => b.addEventListener('click', closeLogin));
-    $('#loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = $('#loginForm button[type=submit]'); btn.disabled = true; $('#loginErr').textContent = '';
-      try {
-        S.user = await API.login($('#loginUser').value.trim(), $('#loginPass').value);
-        $('#loginPass').value = ''; closeLogin(); renderUser(); greeting();
-        toast('Welcome, ' + esc(S.user.name) + ' (' + S.user.role + ')', 'ok');
-        await sync(false); PAGES.forEach((p) => S.dirty.add(p)); renderPage(S.page);
-      } catch (err) { $('#loginErr').textContent = err.message; } finally { btn.disabled = false; }
-    });
+    bindAuthUI();
 
     // filters
     ['#fFrom', '#fTo', '#fSector', '#fFlight', '#fStatus'].forEach((s) => $(s).addEventListener('change', () => { readFilterInputs(); applyFilters(); }));
@@ -1301,7 +1635,7 @@
       const u = $('#apiUrlInput').value.trim();
       if (u && !/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(u)) { $('#apiTestMsg').textContent = 'That does not look like an Apps Script Web App URL (must end with /exec).'; return; }
       API.setApiUrl(u); $('#apiTestMsg').textContent = u ? 'Saved. Connecting…' : 'URL cleared.';
-      if (u && !API.currentUser()) openLogin(); else sync(true);
+      sync(true);
     });
     $('#testApi').addEventListener('click', async () => {
       const u = $('#apiUrlInput').value.trim();
@@ -1316,8 +1650,8 @@
       try {
         const d = await API.audit(300);
         if (!d.ok) throw new Error(d.error);
-        $('#auditTable').innerHTML = '<thead><tr><th>When</th><th>User</th><th>Role</th><th>Row</th><th>MAWB</th><th>Old Status</th><th>New Status</th></tr></thead><tbody>' +
-          (d.audit.map((a) => '<tr><td>' + D.fmtDateTime(D.parseDate(a.at)) + '</td><td>' + esc(a.by) + '</td><td>' + esc(a.role) + '</td><td>' + esc(a.row) + '</td><td class="mono">' + esc(a.mawb) + '</td><td>' + esc(a.from) + '</td><td>' + esc(a.to) + '</td></tr>').join('') || '<tr><td colspan="7" class="empty">No status changes yet</td></tr>') + '</tbody>';
+        $('#auditTable').innerHTML = '<thead><tr><th>When</th><th>User</th><th>Role</th><th>Row</th><th>MAWB</th><th>Old Status</th><th>New Status</th><th>Action</th></tr></thead><tbody>' +
+          (d.audit.map((a) => '<tr><td>' + D.fmtDateTime(D.parseDate(a.at)) + '</td><td>' + esc(a.by) + '</td><td>' + esc(a.role) + '</td><td>' + esc(a.row) + '</td><td class="mono">' + esc(a.mawb) + '</td><td>' + esc(a.from) + '</td><td>' + esc(a.to) + '</td><td class="wrap">' + esc(a.result === 'OK' ? 'Status changed' : String(a.result || '').split(':')[0]) + '</td></tr>').join('') || '<tr><td colspan="8" class="empty">No changes yet</td></tr>') + '</tbody>';
       } catch (e) { toast('Audit log: ' + esc(e.message), 'err'); }
     });
 
@@ -1332,6 +1666,7 @@
   /* ------------------------------------------------------------------ */
   function boot() {
     $('#yr').textContent = new Date().getFullYear();
+    $$('.yr').forEach((e) => (e.textContent = new Date().getFullYear()));
     $('#openSheetLink').href = 'https://docs.google.com/spreadsheets/d/' + CFG.SPREADSHEET_ID + '/edit#gid=' + CFG.SHEET_GID;
     try { S.autoOn = localStorage.getItem('skynet_mawb_auto') !== '0'; } catch (e) {}
     CK.applyTheme();
@@ -1341,6 +1676,15 @@
     $$('.tilt').forEach((el) => tilt(el, 3));
     try { Scene3D.initBackground($('#bg3d')); } catch (e) { console.warn('3D background off', e); }
     try { Scene3D.Globe.init($('#globeCanvas')); } catch (e) { console.warn('Globe off', e); }
+    authGate();
+  }
+
+  /** Starts the dashboard after a successful login (runs the data part only once). */
+  function enterApp() {
+    hideAuth(); renderUser(); greeting();
+    PAGES.forEach((p) => S.dirty.add(p));
+    if (S.started) { showPage(S.page); sync(true); return; }
+    S.started = true;
     const start = location.hash.slice(1);
     // show cached data instantly (clearly labelled), then sync live
     const cached = API.loadCache();
