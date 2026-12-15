@@ -400,6 +400,10 @@
     $('#pmName').textContent = u ? u.name : '—';
     $('#pmMobile').textContent = u ? '+91 ' + u.mobile + (u.email ? ' · ' + u.email : '') : '';
     document.body.classList.toggle('is-admin', isAdmin());
+    // Open Google Sheet link: Admin only (Viewer ko na dikhe, na link mile)
+    const sheetLink = $('#openSheetLink');
+    if (isAdmin()) sheetLink.href = 'https://docs.google.com/spreadsheets/d/' + CFG.SPREADSHEET_ID + '/edit#gid=' + CFG.SHEET_GID;
+    else sheetLink.removeAttribute('href');
     document.body.classList.toggle('is-viewer', !!u && !isAdmin());
     if (ADMIN_PAGES.includes(S.page) && !isAdmin() && u) showPage('overview');
   }
@@ -1667,7 +1671,6 @@
   function boot() {
     $('#yr').textContent = new Date().getFullYear();
     $$('.yr').forEach((e) => (e.textContent = new Date().getFullYear()));
-    $('#openSheetLink').href = 'https://docs.google.com/spreadsheets/d/' + CFG.SPREADSHEET_ID + '/edit#gid=' + CFG.SHEET_GID;
     try { S.autoOn = localStorage.getItem('skynet_mawb_auto') !== '0'; } catch (e) {}
     CK.applyTheme();
     icons();
