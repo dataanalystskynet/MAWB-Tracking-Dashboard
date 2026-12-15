@@ -461,7 +461,9 @@
     { k: 'Arrived', label: 'Arrived', icon: 'plane-landing', c: SC.Arrived, c2: '#6366f1', status: true },
     { k: 'Delivered', label: 'Delivered', icon: 'package-check', c: SC.Delivered, c2: '#14b8a6', status: true },
     { k: 'Pending', label: 'Pending', icon: 'clock', c: SC.Pending, c2: '#f59e0b', status: true },
-    { k: 'Off Load', label: 'Off Load', icon: 'octagon-alert', c: SC['Off Load'], c2: '#f97316', status: true }
+    { k: 'Off Load', label: 'Off Load', icon: 'octagon-alert', c: SC['Off Load'], c2: '#f97316', status: true },
+    { k: 'Flight Change', label: 'Flight Change', icon: 'repeat', c: SC['Flight Change'], c2: '#f472b6', status: true },
+    { k: 'Flight Cancel', label: 'Flight Cancel', icon: 'circle-x', c: SC['Flight Cancel'], c2: '#ef4444', status: true }
   ];
 
   function renderKpis() {
@@ -620,7 +622,7 @@
       card('Average weight per MAWB', nf(a.avgW, 1) + ' kg', 'Avg bags/MAWB: ' + nf(a.avgB, 1), '#22c55e'),
       I.topDel && I.topDel.p > 0 ? card('Highest delivered % (≥5 records)', esc(I.topDel.s), I.topDel.p.toFixed(1) + '% delivered', '#22c55e') : card('Highest delivered %', '—', 'No sector has Delivered status yet', '#22c55e'),
       card('Shipment status now', nf(a.status.Arrived) + ' Arrived', nf(a.status.Accepted) + ' Accepted · ' + nf(a.status.Manifest) + ' Manifest · ' + nf(a.status.Departed) + ' Departed · ' + nf(a.status.Transit) + ' Transit · ' + nf(a.status.Delivered) + ' Delivered', '#a855f7'),
-      card('Needs attention', nf(a.status['Off Load'] + a.status.Pending + a.status.Blank) + ' records', nf(a.status['Off Load']) + ' off load · ' + nf(a.status.Pending) + ' pending · ' + nf(a.status.Blank) + ' blank', '#ef4444')
+      card('Needs attention', nf(a.status['Off Load'] + a.status['Flight Change'] + a.status['Flight Cancel'] + a.status.Pending + a.status.Blank) + ' records', nf(a.status['Off Load']) + ' off load · ' + nf(a.status['Flight Change']) + ' flight change · ' + nf(a.status['Flight Cancel']) + ' flight cancel · ' + nf(a.status.Pending) + ' pending · ' + nf(a.status.Blank) + ' blank', '#ef4444')
     ].join('');
     const rank = (el, arr, valFn, lblFn, click) => {
       const max = arr.length ? valFn(arr[0]) : 1;
@@ -740,7 +742,7 @@
     }).join('');
     const progW = idx > 0 ? 'calc((100% - 48px) * ' + (idx / (FLOW.length - 1)) + ')' : '0';
     const note = idx < 0
-      ? '<div class="banner ' + (r.status === 'Off Load' ? 'err' : 'warn') + '" style="margin-top:12px"><i data-lucide="alert-triangle"></i> Current status text "<b>' + esc(r.statusRaw || 'blank') + '</b>" is not a standard milestone (' + r.status + '). The timeline does not assume any progress.</div>'
+      ? '<div class="banner ' + (r.status === 'Off Load' || r.status === 'Flight Cancel' ? 'err' : 'warn') + '" style="margin-top:12px"><i data-lucide="alert-triangle"></i> Current status text "<b>' + esc(r.statusRaw || 'blank') + '</b>" is not a standard milestone (' + r.status + '). The timeline does not assume any progress.</div>'
       : '';
     out.innerHTML =
       (siblings.length > 1 ? '<div class="banner warn"><i data-lucide="copy"></i> This MAWB appears in ' + siblings.length + ' rows (' + siblings.map((x) => '<a class="clickable" data-track="' + esc(x._id) + '">row ' + x._row + '</a>').join(', ') + ').</div>' : '') +
@@ -861,7 +863,7 @@
 
   function renderSector() {
     const secs = sectorStats(S.filtered);
-    const flat = secs.map((x) => ({ ...x, accepted: x.status.Accepted + x.status.Manifest, departed: x.status.Departed + x.status.Transit, arrived: x.status.Arrived, delivered: x.status.Delivered, other: x.status['Off Load'] + x.status.Pending + x.status.Blank + x.status.Booked }));
+    const flat = secs.map((x) => ({ ...x, accepted: x.status.Accepted + x.status.Manifest, departed: x.status.Departed + x.status.Transit, arrived: x.status.Arrived, delivered: x.status.Delivered, other: x.status['Off Load'] + x.status['Flight Change'] + x.status['Flight Cancel'] + x.status.Pending + x.status.Blank + x.status.Booked }));
     sortableTable('#sectorTable', [
       ['s', 'Sector', '', (r) => '<span class="clickable" data-go="' + esc(r.s) + '">' + esc(r.s) + '</span>'],
       ['mawb', 'Total MAWB', 'num', (r) => nf(r.mawb)], ['bags', 'Final Bags', 'num', (r) => nf(r.bags)], ['weight', 'Final Weight', 'num', (r) => nf(r.weight)],
@@ -906,7 +908,7 @@
       const arrs = f.rows.map((r) => r.arrival).filter(Boolean).sort((x, y) => x - y);
       return { ...f, ...a, sector: secs.slice(0, 3).join(', ') + (secs.length > 3 ? ' +' + (secs.length - 3) : ''), firstDep: deps[0] || null, lastDep: deps[deps.length - 1] || null, lastArr: arrs[arrs.length - 1] || null };
     }).sort((a, b) => b.mawb - a.mawb);
-    const pill = (b, n) => n ? '<span class="pill" style="color:' + SC[b] + ';border-color:' + CK.hexA(SC[b], .4) + ';padding:1px 7px;margin-right:3px">' + b.slice(0, 3) + ' ' + n + '</span>' : '';
+    const pill = (b, n) => n ? '<span class="pill" style="color:' + SC[b] + ';border-color:' + CK.hexA(SC[b], .4) + ';padding:1px 7px;margin-right:3px">' + ({ 'Flight Change': 'F.Chg', 'Flight Cancel': 'F.Cxl' }[b] || b.slice(0, 3)) + ' ' + n + '</span>' : '';
     sortableTable('#flightTable', [
       ['label', 'Flight Number', '', (r) => '<span class="clickable" data-go="' + esc(r.key) + '">' + esc(r.label) + '</span>'], ['sector', 'Sector', '', (r) => esc(r.sector)],
       ['mawb', 'Total MAWB', 'num', (r) => nf(r.mawb)], ['bags', 'Total Bags', 'num', (r) => nf(r.bags)], ['weight', 'Total Weight', 'num', (r) => nf(r.weight)],
@@ -1086,7 +1088,7 @@
   const REPORTS = {
     daily: { t: 'Daily Shipment Report', i: 'calendar-days', d: 'Per day: MAWB, bags, weight and status counts', f: () => {
       const P = periods(S.filtered, 'day').filter((p) => p.records);
-      return { cols: ['Date', 'MAWB', 'Final Bags', 'Final Weight (KG)', 'Accepted / Manifest', 'Departed / Transit', 'Arrived', 'Delivered', 'Other'], rows: P.reverse().map((p) => [p.label, p.mawb, p.bags, p.weight, p.status.Accepted + p.status.Manifest, p.status.Departed + p.status.Transit, p.status.Arrived, p.status.Delivered, p.status.Booked + p.status['Off Load'] + p.status.Pending + p.status.Blank]) };
+      return { cols: ['Date', 'MAWB', 'Final Bags', 'Final Weight (KG)', 'Accepted / Manifest', 'Departed / Transit', 'Arrived', 'Delivered', 'Other'], rows: P.reverse().map((p) => [p.label, p.mawb, p.bags, p.weight, p.status.Accepted + p.status.Manifest, p.status.Departed + p.status.Transit, p.status.Arrived, p.status.Delivered, p.status.Booked + p.status['Off Load'] + p.status['Flight Change'] + p.status['Flight Cancel'] + p.status.Pending + p.status.Blank]) };
     } },
     datewise: { t: 'Date-wise MAWB Report', i: 'list-ordered', d: 'Every MAWB ordered by booking date', f: () => ({
       cols: ['Date', 'MAWB No.', 'Sector', 'Flight', 'Final Bags', 'Final Weight', 'Status'],

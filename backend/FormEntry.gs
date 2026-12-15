@@ -43,7 +43,7 @@ const HEADERS = [
 // Column number formats: '@' = plain text (keeps leading zeros & stops auto date conversion)
 const COLUMN_FORMATS = ['@', '@', '@', '@', '0', '0.00', '@', '@', '@', '@', '@', '@'];
 
-const STATUSES = ['Accepted', 'Arrived', 'Delivered', 'Departed', 'Manifest', 'Off Load', 'Pending', 'Transit'];   // A → Z
+const STATUSES = ['Accepted', 'Arrived', 'Delivered', 'Departed', 'Flight Cancel', 'Flight Change', 'Manifest', 'Off Load', 'Pending', 'Transit'];   // A → Z
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const DUPLICATE_MESSAGE = 'WARNING! This MAWB Number already exists in the database.';

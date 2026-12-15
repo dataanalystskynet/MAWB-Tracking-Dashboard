@@ -166,12 +166,14 @@
   /**
    * Free-text status → canonical bucket. The original text is ALWAYS kept
    * (statusRaw) and shown in tables; the bucket is only used for counting.
-   *   Booked → Manifest → Departed → Transit → Arrived → Delivered  (+ Off Load, Pending, Blank)
+   *   Booked → Manifest → Departed → Transit → Arrived → Delivered  (+ Off Load, Flight Change, Flight Cancel, Pending, Blank)
    */
   function normStatus(raw) {
     const s = String(raw || '').trim().toLowerCase();
     if (!s || /^[-—–]+$/.test(s)) return 'Blank';
-    if (/off ?-?load|cancel|wrong|worng|changed|short ?ship|return/.test(s)) return 'Off Load';
+    if (/cancel|cxl|cncl/.test(s)) return 'Flight Cancel';
+    if (/(flight|flt|fl) ?-?chang|chang\w* ?(the )?(flight|flt)|re-?routed?/.test(s)) return 'Flight Change';
+    if (/off ?-?load|wrong|worng|changed|short ?ship|return/.test(s)) return 'Off Load';
     if (/deliver|dlvd|\bpod\b/.test(s)) return 'Delivered';
     if (/expected|\beta\b/.test(s)) return 'Pending';
     if (/a+rr?i+v|landed|all bags/.test(s)) return 'Arrived';
@@ -200,7 +202,7 @@
     return null;
   }
 
-  const STAGE_RE = /off ?-?load|cancel|deliver|arriv|transit|tranship|depart|airborne|manifest|book|pending|hold|delay/i;
+  const STAGE_RE = /off ?-?load|cancel|cxl|(flight|flt) ?-?chang|deliver|arriv|transit|tranship|depart|airborne|manifest|book|pending|hold|delay/i;
 
   function flightKey(f) { return String(f || '').toUpperCase().replace(/[\s\-.]/g, ''); }
 
@@ -283,6 +285,8 @@
       if (/^\d(\.\d+)?E\+\d+$/i.test(rec.flight)) issues.push({ type: 'Invalid Flight', row: r.row, mawb, detail: 'Flight = "' + rec.flight + '" (number formatting error)' });
       if (rec.status === 'Blank') issues.push({ type: 'Blank Status', row: r.row, mawb, detail: 'Status and Remarks are empty' });
       if (rec.status === 'Off Load') issues.push({ type: 'Off Load Status', row: r.row, mawb, detail: (statusRaw ? 'Status' : 'Remarks') + ' = "' + statusText + '"' });
+      if (rec.status === 'Flight Cancel') issues.push({ type: 'Flight Cancelled', row: r.row, mawb, detail: (statusRaw ? 'Status' : 'Remarks') + ' = "' + statusText + '"' });
+      if (rec.status === 'Flight Change') issues.push({ type: 'Flight Changed', row: r.row, mawb, detail: (statusRaw ? 'Status' : 'Remarks') + ' = "' + statusText + '"' });
       if (rec.status === 'Pending') issues.push({ type: 'Pending / Untracked', row: r.row, mawb, detail: (statusRaw ? 'Status' : 'Remarks') + ' = "' + statusText + '"' });
       if (dep && arr && arr < dep) issues.push({ type: 'Arrival before Departure', row: r.row, mawb, detail: 'Departure ' + fmtDateTime(dep) + ' → Arrival ' + fmtDateTime(arr) + ' (check Arrival Date)' });
       if (mawb) mawbCount.set(rec.mawbKey, (mawbCount.get(rec.mawbKey) || 0) + 1);

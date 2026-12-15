@@ -31,7 +31,7 @@ var CONFIG = {
   DEFAULT_PASSWORD: 'skynet@123',   // every new user / reset user logs in with this
   DEFAULT_ADMIN_NAME: 'Rinki',      // first Admin, created automatically
   DEFAULT_ADMIN_MOBILE: '7503699636', // first Admin's login mobile — Rinki can change it in My Profile
-  ALLOWED_STATUSES: ['ACCEPTED', 'DEPARTED', 'ARRIVED', 'DELIVERED', 'PENDING', 'OFF LOAD', 'MANIFEST', 'TRANSIT'],
+  ALLOWED_STATUSES: ['ACCEPTED', 'DEPARTED', 'ARRIVED', 'DELIVERED', 'PENDING', 'OFF LOAD', 'MANIFEST', 'TRANSIT', 'FLIGHT CHANGE', 'FLIGHT CANCEL'],
   MAX_LOGIN_FAILS: 5
 };
 
