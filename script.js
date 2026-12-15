@@ -404,6 +404,10 @@
     const sheetLink = $('#openSheetLink');
     if (isAdmin()) sheetLink.href = 'https://docs.google.com/spreadsheets/d/' + CFG.SPREADSHEET_ID + '/edit#gid=' + CFG.SHEET_GID;
     else sheetLink.removeAttribute('href');
+    // Entry Form button: Admin only
+    const entryBtn = $('#entryFormBtn');
+    if (isAdmin()) { entryBtn.href = 'https://dataanalystskynet.github.io/MAWB-Tracking/'; entryBtn.hidden = false; }
+    else { entryBtn.removeAttribute('href'); entryBtn.hidden = true; }
     document.body.classList.toggle('is-viewer', !!u && !isAdmin());
     if (ADMIN_PAGES.includes(S.page) && !isAdmin() && u) showPage('overview');
   }
